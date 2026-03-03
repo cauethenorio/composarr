@@ -16,6 +16,7 @@ class SetRootFolders(Patch):
 
     def is_applied(self) -> bool:
         folders = self.client.get("/api/v3/rootfolder").json()
+        breakpoint()
         existing = {f["path"] for f in folders} if folders else set()
         return all(p in existing for p in DEFAULT_ROOT_FOLDERS)
 

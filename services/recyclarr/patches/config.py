@@ -64,6 +64,19 @@ class SyncSonarr(Patch):
                             "reset_unmatched_scores": {"enabled": True},
                         },
                     ],
+                    "media_naming": {
+                        "series": "plex",
+                        "season": "default",
+                        "episodes": {
+                            "rename": True,
+                            "standard": "default",
+                            "daily": "default",
+                            "anime": "default",
+                        },
+                    },
+                    "media_management": {
+                        "propers_and_repacks": "do_not_prefer",
+                    },
                 },
             },
         }
@@ -110,6 +123,16 @@ class SyncRadarr(Patch):
                             "reset_unmatched_scores": {"enabled": True},
                         },
                     ],
+                    "media_naming": {
+                        "folder": "plex-tmdb",
+                        "movie": {
+                            "rename": True,
+                            "standard": "plex-tmdb",
+                        },
+                    },
+                    "media_management": {
+                        "propers_and_repacks": "do_not_prefer",
+                    },
                 },
             },
         }

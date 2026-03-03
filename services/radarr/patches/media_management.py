@@ -1,4 +1,4 @@
-"""Radarr media management patch."""
+"""Radarr media management patch — hardlinks and extras."""
 
 from __future__ import annotations
 
@@ -8,12 +8,11 @@ from ...base import Patch
 class SetMediaManagement(Patch):
     key = "media_management"
     name = "Media Management"
-    description = "Enable hardlinks, import extras, let Custom Formats handle repacks"
+    description = "Enable hardlinks and import extra files (subtitles, nfo)"
     target = "radarr"
     mandatory = True
 
     _desired_config = {
-        "downloadPropersAndRepacks": "doNotPrefer",
         "copyUsingHardlinks": True,
         "importExtraFiles": True,
         "extraFileExtensions": "srt,nfo,sub,idx,ass,ssa",
