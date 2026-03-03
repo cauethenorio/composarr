@@ -93,7 +93,9 @@ class BaseService(ABC):
     port: int
     url: str = ""
     depends_on: list[str] = []
-    needs_media: bool = True
+    # Per-service Docker volume mounts for media directories.
+    # https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
+    media_volumes: list[str] = []
     api_version: str = "v3"
 
     def __init__(self, env: Env):
@@ -144,8 +146,8 @@ class BaseService(ABC):
             "    volumes:",
             f"      - ${{CONFIG_DIR}}/{cls.name}:/config",
         ]
-        if cls.needs_media:
-            lines.append("      - ${MEDIA_DIR}:/data")
+        for vol in cls.media_volumes:
+            lines.append(f"      - {vol}")
         lines.append("    ports:")
         lines.append(f"      - {port}:{cls.port}")
         return "\n".join(lines)
