@@ -16,11 +16,23 @@ class FakeService(BaseService):
         return None
 
 
+class FakeDepService(BaseService):
+    name = "fakedep"
+    display_name = "FakeDep"
+    description = "A fake dependency"
+    image = "fakedep:latest"
+    port = 9998
+    url = ""
+
+    def create_client(self):
+        return None
+
+
 class FakePatch(Patch):
     key = "fake_patch"
     name = "Fake Patch"
     description = "A fake patch"
-    target = "fake"
+    target = FakeService
     mandatory = False
 
     def is_applied(self):
@@ -34,8 +46,25 @@ class FakeMandatory(Patch):
     key = "fake_mandatory"
     name = "Fake Mandatory"
     description = "Mandatory"
-    target = "fake"
+    target = FakeService
     mandatory = True
+
+    def is_applied(self):
+        return False
+
+    def apply(self):
+        pass
+
+
+class FakeDepPatch(Patch):
+    key = "fake_dep_patch"
+    name = "Fake Dep Patch"
+    description = "Patch with dependency"
+    target = FakeService
+
+    def __init__(self, *args, fakedep: FakeDepService, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fakedep = fakedep
 
     def is_applied(self):
         return False
@@ -46,6 +75,11 @@ class FakeMandatory(Patch):
 
 FAKE_REGISTRY = [
     ServiceEntry(FakeService, "core", [FakeMandatory, FakePatch]),
+]
+
+FAKE_REGISTRY_WITH_DEP = [
+    ServiceEntry(FakeService, "core", [FakeDepPatch]),
+    ServiceEntry(FakeDepService, "core", []),
 ]
 
 
@@ -78,6 +112,35 @@ def test_load_returns_patch_instances(tmp_path):
     keys = [p.key for p in patches]
     assert "fake_mandatory" in keys
     assert "fake_patch" in keys
+
+
+def test_load_injects_target(tmp_path):
+    ps = PatchService(tmp_path / "composarr-patches.yaml")
+    ps.save(
+        {"username": "admin", "password": "pass"},
+        {"fake": ["fake_patch"]},
+    )
+    env = _make_env(tmp_path)
+    svc = FakeService(env)
+    active = {"fake": svc}
+    patches = ps.load(env, FAKE_REGISTRY, active)
+    assert len(patches) == 1
+    assert patches[0]._target is svc
+
+
+def test_load_injects_dependencies(tmp_path):
+    ps = PatchService(tmp_path / "composarr-patches.yaml")
+    ps.save(
+        {"username": "admin", "password": "pass"},
+        {"fake": ["fake_dep_patch"]},
+    )
+    env = _make_env(tmp_path)
+    fake_svc = FakeService(env)
+    dep_svc = FakeDepService(env)
+    active = {"fake": fake_svc, "fakedep": dep_svc}
+    patches = ps.load(env, FAKE_REGISTRY_WITH_DEP, active)
+    assert len(patches) == 1
+    assert patches[0].fakedep is dep_svc
 
 
 def test_load_skips_unknown_keys(tmp_path):

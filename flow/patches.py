@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -9,6 +10,31 @@ from flow.util import load_yaml, save_yaml
 
 if TYPE_CHECKING:
     from services.base import BaseService, Env, Patch, ServiceEntry
+
+
+def _build_patch(
+    patch_cls: type[Patch],
+    active_services: dict[str, BaseService],
+    env: Env,
+    auth: dict[str, str],
+) -> Patch:
+    """Instantiate a patch, auto-injecting typed service dependencies."""
+    target_instance = active_services[patch_cls.target.name]
+
+    # Inspect __init__ for typed service deps
+    sig = inspect.signature(patch_cls.__init__)
+    deps: dict[str, BaseService] = {}
+    for param_name, param in sig.parameters.items():
+        if param_name in ("self", "target", "env", "auth"):
+            continue
+        if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
+            continue
+        from services.base import BaseService as _BS
+        annotation = param.annotation
+        if isinstance(annotation, type) and issubclass(annotation, _BS):
+            deps[param_name] = active_services[annotation.name]
+
+    return patch_cls(target=target_instance, env=env, auth=auth, **deps)
 
 
 class PatchService:
@@ -44,17 +70,11 @@ class PatchService:
                 p
                 for entry in registry
                 for p in entry.patches
-                if p.target == svc_name
+                if p.target.name == svc_name
             ]
             for patch_cls in all_for_svc:
                 if patch_cls.key in patch_keys:
-                    needed = {}
-                    if svc_name in active_services:
-                        needed[svc_name] = active_services[svc_name]
-                    for dep in patch_cls.depends_on:
-                        if dep in active_services:
-                            needed[dep] = active_services[dep]
                     instances.append(
-                        patch_cls(services=needed, env=env, auth=auth)
+                        _build_patch(patch_cls, active_services, env, auth)
                     )
         return instances
