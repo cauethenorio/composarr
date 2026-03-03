@@ -1,4 +1,8 @@
-"""qBittorrent categories patch."""
+"""qBittorrent categories patch.
+
+Categories use media-type names (tv, movies) matching TRaSH conventions.
+https://trash-guides.info/Downloaders/qBittorrent/How-to-add-categories/
+"""
 
 from __future__ import annotations
 
@@ -13,8 +17,8 @@ class SetCategories(Patch):
     mandatory = True
 
     _categories = [
-        {"name": "radarr", "save_path": "/data/downloads/torrents/radarr/"},
-        {"name": "sonarr", "save_path": "/data/downloads/torrents/sonarr/"},
+        {"name": "movies", "save_path": "/data/torrents/movies/"},
+        {"name": "tv", "save_path": "/data/torrents/tv/"},
     ]
 
     def is_applied(self) -> bool:

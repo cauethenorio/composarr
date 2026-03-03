@@ -1,4 +1,7 @@
-"""qBittorrent save path patch."""
+"""qBittorrent save path patch.
+
+https://trash-guides.info/Downloaders/qBittorrent/Paths/
+"""
 
 from __future__ import annotations
 
@@ -11,4 +14,4 @@ class SetSavePath(QbtPrefPatch):
     description = "Default save path for completed downloads"
     target = "qbittorrent"
     _remote_key = "save_path"
-    _value = "/data/downloads/torrents/"
+    _value = "/data/torrents/"
