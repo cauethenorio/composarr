@@ -37,7 +37,9 @@ class SetDownloadClient(Patch):
                     {"name": "urlBase", "value": ""},
                     {"name": "username", "value": self.auth["username"]},
                     {"name": "password", "value": self.auth["password"]},
-                    {"name": "movieCategory", "value": "radarr"},
+                    # Category must match qBittorrent category name
+                    # https://trash-guides.info/Downloaders/qBittorrent/How-to-add-categories/
+                    {"name": "movieCategory", "value": "movies"},
                     {"name": "initialState", "value": 0},
                     {"name": "sequentialOrder", "value": False},
                     {"name": "firstAndLast", "value": False},
