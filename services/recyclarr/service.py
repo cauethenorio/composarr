@@ -15,7 +15,7 @@ class RecyclarrService(BaseService):
     port = 0
     url = "https://recyclarr.dev"
     depends_on = ["sonarr", "radarr"]
-    needs_media = False
+    media_volumes = []
 
     def create_client(self) -> httpx.Client:
         raise NotImplementedError("Recyclarr is config-file driven, no API client")

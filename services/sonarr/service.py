@@ -13,5 +13,7 @@ class SonarrService(BaseArrService):
     port = 8989
     url = "https://sonarr.tv"
     depends_on = ["qbittorrent"]
-    needs_media = True
+    # Full /data access needed for hardlinks between /data/torrents and /data/media
+    # https://trash-guides.info/File-and-Folder-Structure/Hardlinks-and-Instant-Moves/
+    media_volumes = ["${MEDIA_DIR}:/data"]
     api_version = "v3"

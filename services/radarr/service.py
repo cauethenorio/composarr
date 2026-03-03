@@ -13,5 +13,7 @@ class RadarrService(BaseArrService):
     port = 7878
     url = "https://radarr.video"
     depends_on = ["qbittorrent"]
-    needs_media = True
+    # Full /data access needed for hardlinks between /data/torrents and /data/media
+    # https://trash-guides.info/File-and-Folder-Structure/Hardlinks-and-Instant-Moves/
+    media_volumes = ["${MEDIA_DIR}:/data"]
     api_version = "v3"

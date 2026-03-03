@@ -18,7 +18,9 @@ class BazarrService(BaseService):
     port = 6767
     url = "https://www.bazarr.media"
     depends_on = ["sonarr"]
-    needs_media = True
+    # Restricted to /data/media — subtitle manager only needs library access
+    # https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
+    media_volumes = ["${MEDIA_DIR}/media:/data/media"]
 
     def create_client(self) -> httpx.Client:
         api_key = self.read_api_key()

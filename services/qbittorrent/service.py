@@ -15,7 +15,9 @@ class QBittorrentService(BaseService):
     port = 8080
     url = "https://www.qbittorrent.org"
     depends_on = []
-    needs_media = True
+    # Restricted to /data/torrents — download client doesn't need media library access
+    # https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
+    media_volumes = ["${MEDIA_DIR}/torrents:/data/torrents"]
 
     def create_client(self) -> httpx.Client:
         """qBittorrent uses cookie auth — return bare client."""

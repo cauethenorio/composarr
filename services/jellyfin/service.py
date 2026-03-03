@@ -20,7 +20,9 @@ class JellyfinService(BaseService):
     port = 8096
     url = "https://jellyfin.org"
     depends_on = []
-    needs_media = True
+    # Restricted to /data/media — media server only needs library access
+    # https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
+    media_volumes = ["${MEDIA_DIR}/media:/data/media"]
 
     def create_client(self) -> httpx.Client:
         return httpx.Client(

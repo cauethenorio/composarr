@@ -13,5 +13,5 @@ class ProwlarrService(BaseArrService):
     port = 9696
     url = "https://prowlarr.com"
     depends_on = []
-    needs_media = False
+    media_volumes = []
     api_version = "v1"
