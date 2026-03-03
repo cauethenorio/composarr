@@ -1,4 +1,4 @@
-"""Recyclarr config patches — generate recyclarr.yml sections per service."""
+"""Recyclarr config patches — generate config files per service."""
 
 from __future__ import annotations
 
@@ -7,23 +7,6 @@ import xml.etree.ElementTree as ET
 import yaml
 
 from ...base import Patch
-
-
-def _config_path(env):
-    return env.config_dir / "recyclarr" / "recyclarr.yml"
-
-
-def _read_config(env) -> dict:
-    path = _config_path(env)
-    if path.exists():
-        return yaml.safe_load(path.read_text()) or {}
-    return {}
-
-
-def _write_config(env, config: dict) -> None:
-    path = _config_path(env)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(yaml.dump(config, default_flow_style=False, sort_keys=False))
 
 
 def _read_api_key(env, service_name: str) -> str | None:
@@ -40,6 +23,10 @@ def _read_api_key(env, service_name: str) -> str | None:
         return None
 
 
+def _configs_dir(env):
+    return env.config_dir / "recyclarr" / "configs"
+
+
 class SyncSonarr(Patch):
     key = "sync_sonarr"
     name = "Sync Sonarr"
@@ -48,30 +35,42 @@ class SyncSonarr(Patch):
     depends_on = {"sonarr"}
     mandatory = True
 
+    def _config_path(self):
+        return _configs_dir(self.env) / "sonarr.yml"
+
     def is_applied(self) -> bool:
-        return "sonarr" in _read_config(self.env)
+        path = self._config_path()
+        if not path.exists():
+            return False
+        config = yaml.safe_load(path.read_text()) or {}
+        sonarr = config.get("sonarr", {}).get("main", {})
+        return sonarr.get("api_key", "").lower() not in ("", "put your api key here")
 
     def apply(self) -> None:
         api_key = _read_api_key(self.env, "sonarr")
         if not api_key:
             return
 
-        config = _read_config(self.env)
-        config["sonarr"] = {
-            "main": {
-                "base_url": "http://sonarr:8989",
-                "api_key": api_key,
-                "delete_old_custom_formats": True,
-                "quality_definition": {"type": "series"},
-                "quality_profiles": [
-                    {
-                        "trash_id": "bef99584217af744e404220a62571e16",
-                        "reset_unmatched_scores": {"enabled": True},
-                    },
-                ],
+        config = {
+            "sonarr": {
+                "main": {
+                    "base_url": "http://sonarr:8989",
+                    "api_key": api_key,
+                    "delete_old_custom_formats": True,
+                    "quality_definition": {"type": "series"},
+                    "quality_profiles": [
+                        {
+                            "trash_id": "bef99584217af744e404220a62571e16",
+                            "reset_unmatched_scores": {"enabled": True},
+                        },
+                    ],
+                },
             },
         }
-        _write_config(self.env, config)
+
+        path = self._config_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(yaml.dump(config, default_flow_style=False, sort_keys=False))
 
 
 class SyncRadarr(Patch):
@@ -82,27 +81,39 @@ class SyncRadarr(Patch):
     depends_on = {"radarr"}
     mandatory = True
 
+    def _config_path(self):
+        return _configs_dir(self.env) / "radarr.yml"
+
     def is_applied(self) -> bool:
-        return "radarr" in _read_config(self.env)
+        path = self._config_path()
+        if not path.exists():
+            return False
+        config = yaml.safe_load(path.read_text()) or {}
+        radarr = config.get("radarr", {}).get("main", {})
+        return radarr.get("api_key", "").lower() not in ("", "put your api key here")
 
     def apply(self) -> None:
         api_key = _read_api_key(self.env, "radarr")
         if not api_key:
             return
 
-        config = _read_config(self.env)
-        config["radarr"] = {
-            "main": {
-                "base_url": "http://radarr:7878",
-                "api_key": api_key,
-                "delete_old_custom_formats": True,
-                "quality_definition": {"type": "movie"},
-                "quality_profiles": [
-                    {
-                        "trash_id": "d1d67249d3890e49bc12e275d989a7e9",
-                        "reset_unmatched_scores": {"enabled": True},
-                    },
-                ],
+        config = {
+            "radarr": {
+                "main": {
+                    "base_url": "http://radarr:7878",
+                    "api_key": api_key,
+                    "delete_old_custom_formats": True,
+                    "quality_definition": {"type": "movie"},
+                    "quality_profiles": [
+                        {
+                            "trash_id": "d1d67249d3890e49bc12e275d989a7e9",
+                            "reset_unmatched_scores": {"enabled": True},
+                        },
+                    ],
+                },
             },
         }
-        _write_config(self.env, config)
+
+        path = self._config_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(yaml.dump(config, default_flow_style=False, sort_keys=False))
