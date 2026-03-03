@@ -59,8 +59,8 @@ class Composarr:
         config = self.patcher._load_config()
         patch_map = config["patches"]
 
-        # Also collect all depends_on services
-        all_needed = set(patch_map.keys())
+        # Only include services that have patches to apply
+        all_needed = {name for name, keys in patch_map.items() if keys}
         for entry in self.registry:
             for patch_cls in entry.patches:
                 if patch_cls.target in patch_map:
@@ -68,20 +68,22 @@ class Composarr:
 
         active_services = instantiate_services(env, self.registry, all_needed)
 
-        # Authenticate all services
+        # Authenticate and wait for API-driven services
         auth = config["auth"]
         for svc in active_services.values():
+            if svc.port == 0:
+                continue
             client = svc.client
             svc.authenticate(client, auth)
 
-        # Wait for services to be ready
         for svc in active_services.values():
-            if svc.port > 0:
-                print(f"Waiting for {svc.display_name}...")
-                if svc.wait_until_ready(timeout=60):
-                    print(f"  {svc.display_name} is ready")
-                else:
-                    print(f"  WARNING: {svc.display_name} not responding")
+            if svc.port == 0:
+                continue
+            print(f"Waiting for {svc.display_name}...")
+            if svc.wait_until_ready(timeout=60):
+                print(f"  {svc.display_name} is ready")
+            else:
+                print(f"  WARNING: {svc.display_name} not responding")
 
         # Load and apply patches
         patches = self.patcher.load(env, self.registry, active_services)

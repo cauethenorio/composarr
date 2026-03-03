@@ -119,6 +119,11 @@ class QuestionaryPrompt(ComposarrPrompt):
                 selections[entry.service.name] = []
                 continue
 
+            # Skip prompt when all choices are mandatory (nothing to toggle)
+            if all(c.disabled for c in choices):
+                selections[entry.service.name] = [c.value for c in choices]
+                continue
+
             selected = questionary.checkbox(
                 f"Select patches for {entry.service.display_name}:",
                 choices=choices,
