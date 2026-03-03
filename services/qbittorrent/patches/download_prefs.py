@@ -1,4 +1,7 @@
-"""qBittorrent download preferences patch."""
+"""qBittorrent download preferences patch.
+
+https://trash-guides.info/Downloaders/qBittorrent/Basic-Setup/
+"""
 
 from __future__ import annotations
 
