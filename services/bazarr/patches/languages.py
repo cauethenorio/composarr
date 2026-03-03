@@ -1,0 +1,57 @@
+"""Bazarr subtitle languages patch — configures language profiles."""
+
+from __future__ import annotations
+
+import json
+
+from ...base import Patch
+
+DEFAULT_LANGUAGE_CODES = ["eng"]
+
+
+class SetLanguages(Patch):
+    key = "languages"
+    name = "Subtitle Languages"
+    description = "Languages to search subtitles for (English by default)"
+    target = "bazarr"
+
+    def is_applied(self) -> bool:
+        resp = self.client.get("/api/system/settings")
+        settings = resp.json()
+        general = settings.get("general", {})
+        return (
+            general.get("serie_default_enabled") is True
+            and general.get("movie_default_enabled") is True
+        )
+
+    def apply(self) -> None:
+        # Create a default language profile
+        items = [
+            {"id": i + 1, "language": code, "hi": False,
+             "forced": False, "audio_exclude": False}
+            for i, code in enumerate(DEFAULT_LANGUAGE_CODES)
+        ]
+        profile = json.dumps([{
+            "profileId": 1,
+            "name": "Default",
+            "items": items,
+            "cutoff": None,
+            "mustContain": [],
+            "mustNotContain": [],
+            "originalFormat": False,
+        }])
+        self.client.post(
+            "/api/system/settings",
+            data={"languages-profiles": profile},
+        )
+
+        # Set profile as default for both series and movies
+        self.client.post(
+            "/api/system/settings",
+            data={
+                "settings-general-serie_default_enabled": "True",
+                "settings-general-serie_default_profile": "1",
+                "settings-general-movie_default_enabled": "True",
+                "settings-general-movie_default_profile": "1",
+            },
+        )
