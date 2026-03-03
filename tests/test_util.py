@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from flow.util import load_env, build_env, save_yaml, load_yaml, TIMEZONES
+from flow.util import load_env, save_env, build_env, save_yaml, load_yaml, TIMEZONES
 
 
 def test_load_env(tmp_path):
@@ -25,6 +25,21 @@ def test_build_env(tmp_path):
     assert env.puid == "1000"
     assert env.config_dir == tmp_path / "config"
     assert env.media_dir == Path("/mnt/data")
+
+
+def test_save_env(tmp_path):
+    save_env(tmp_path, {"PUID": "1000", "TZ": "UTC"})
+    result = load_env(tmp_path)
+    assert result["PUID"] == "1000"
+    assert result["TZ"] == "UTC"
+
+
+def test_save_env_updates_existing(tmp_path):
+    save_env(tmp_path, {"PUID": "1000", "TZ": "UTC"})
+    save_env(tmp_path, {"PUID": "1001"})
+    result = load_env(tmp_path)
+    assert result["PUID"] == "1001"
+    assert result["TZ"] == "UTC"
 
 
 def test_save_and_load_yaml(tmp_path):

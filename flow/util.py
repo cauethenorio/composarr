@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 import yaml
+from dotenv import dotenv_values, set_key
 
 from services.base import Env
 
@@ -15,17 +16,18 @@ from services.base import Env
 def load_env(output_dir: Path) -> dict[str, str]:
     """Parse .env file into a dict."""
     env_path = output_dir / ".env"
-    result: dict[str, str] = {}
     if not env_path.exists():
-        return result
-    for line in env_path.read_text().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        if "=" in line:
-            key, _, value = line.partition("=")
-            result[key.strip()] = value.strip()
-    return result
+        return {}
+    return {k: v for k, v in dotenv_values(env_path).items() if v is not None}
+
+
+def save_env(output_dir: Path, values: dict[str, str]) -> None:
+    """Write key-value pairs to .env file using python-dotenv."""
+    env_path = output_dir / ".env"
+    if not env_path.exists():
+        env_path.touch()
+    for key, value in values.items():
+        set_key(str(env_path), key, value, quote_mode="never")
 
 
 def build_env(output_dir: Path) -> Env:

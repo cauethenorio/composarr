@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING
 
 import yaml
 
+from flow.util import save_env
+
 if TYPE_CHECKING:
     from services.base import BaseService, Env
 
@@ -25,14 +27,13 @@ class ComposeService:
         output_dir = self.compose_file.parent
 
         # Write .env
-        env_content = "\n".join([
-            f"PUID={env.puid}",
-            f"PGID={env.pgid}",
-            f"TZ={env.tz}",
-            f"CONFIG_DIR={env.config_dir}",
-            f"MEDIA_DIR={env.media_dir}",
-        ]) + "\n"
-        (output_dir / ".env").write_text(env_content)
+        save_env(output_dir, {
+            "PUID": env.puid,
+            "PGID": env.pgid,
+            "TZ": env.tz,
+            "CONFIG_DIR": str(env.config_dir),
+            "MEDIA_DIR": str(env.media_dir),
+        })
 
         # Write docker-compose.yml
         header = """\
