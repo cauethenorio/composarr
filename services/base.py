@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 import xml.etree.ElementTree as ET
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import httpx
@@ -65,7 +65,7 @@ class ComposarrPrompt(ABC):
     """Abstract prompt interface. Subclass to swap UI framework."""
 
     @abstractmethod
-    def select_services(self, registry: list[dict]) -> list[type[BaseService]]:
+    def select_services(self, registry: list[ServiceEntry]) -> list[type[BaseService]]:
         ...
 
     @abstractmethod
@@ -78,7 +78,7 @@ class ComposarrPrompt(ABC):
 
     @abstractmethod
     def select_patches(
-        self, service_names: set[str], registry: list[dict]
+        self, service_names: set[str], registry: list[ServiceEntry]
     ) -> dict[str, list[str]]:
         ...
 
@@ -172,3 +172,15 @@ class BaseArrService(BaseService):
                     pass
             time.sleep(2)
         return None
+
+
+@dataclass
+class ServiceEntry:
+    """A service and its patches in the registry."""
+    service: type[BaseService]
+    group: str  # "core" | "arr" | "optional"
+    patches: list[type[Patch]] = field(default_factory=list)
+
+    @property
+    def required(self) -> bool:
+        return self.group != "optional"

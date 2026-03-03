@@ -3,7 +3,7 @@ from pathlib import Path
 import yaml
 
 from composarr import Composarr
-from services.base import BaseService, ComposarrPrompt, Env, Patch
+from services.base import BaseService, ComposarrPrompt, Env, Patch, ServiceEntry
 
 
 # ── Fakes ──
@@ -35,13 +35,13 @@ class FakePatch(Patch):
 
 
 FAKE_REGISTRY = [
-    {"service": FakeService, "group": "core", "patches": [FakePatch]},
+    ServiceEntry(FakeService, "core", [FakePatch]),
 ]
 
 
 class FakePrompt(ComposarrPrompt):
     def select_services(self, registry):
-        return [entry["service"] for entry in registry]
+        return [entry.service for entry in registry]
 
     def collect_env(self):
         return Env(
@@ -55,9 +55,8 @@ class FakePrompt(ComposarrPrompt):
     def select_patches(self, service_names, registry):
         result = {}
         for entry in registry:
-            svc = entry["service"]
-            if svc.name in service_names:
-                result[svc.name] = [p.key for p in entry["patches"]]
+            if entry.service.name in service_names:
+                result[entry.service.name] = [p.key for p in entry.patches]
         return result
 
 

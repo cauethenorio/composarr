@@ -10,7 +10,7 @@ from pathlib import Path
 import yaml
 from dotenv import dotenv_values, set_key
 
-from services.base import Env
+from services.base import Env, ServiceEntry
 
 
 def load_env(output_dir: Path) -> dict[str, str]:
@@ -81,16 +81,15 @@ def ensure_running(output_dir: Path) -> bool:
 
 
 def instantiate_services(
-    env: Env, registry: list[dict], names: set[str] | None = None,
+    env: Env, registry: list[ServiceEntry], names: set[str] | None = None,
 ) -> dict[str, object]:
     """Create service instances from registry. If names given, filter to those."""
     result = {}
     for entry in registry:
-        svc_cls = entry["service"]
-        if names and svc_cls.name not in names:
+        if names and entry.service.name not in names:
             continue
-        svc = svc_cls(env)
-        result[svc_cls.name] = svc
+        svc = entry.service(env)
+        result[entry.service.name] = svc
     return result
 
 

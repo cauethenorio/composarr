@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from flow.patches import PatchService
-from services.base import BaseService, Env, Patch
+from services.base import BaseService, Env, Patch, ServiceEntry
 
 
 class FakeService(BaseService):
@@ -45,11 +45,7 @@ class FakeMandatory(Patch):
 
 
 FAKE_REGISTRY = [
-    {
-        "service": FakeService,
-        "group": "core",
-        "patches": [FakeMandatory, FakePatch],
-    }
+    ServiceEntry(FakeService, "core", [FakeMandatory, FakePatch]),
 ]
 
 

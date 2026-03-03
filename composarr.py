@@ -7,7 +7,7 @@ from pathlib import Path
 from flow.compose import ComposeService
 from flow.patches import PatchService
 from flow.util import build_env, ensure_running, instantiate_services
-from services.base import ComposarrPrompt, Env
+from services.base import ComposarrPrompt, Env, ServiceEntry
 
 
 class Composarr:
@@ -21,7 +21,7 @@ class Composarr:
     patch_service_class = PatchService
     prompt_service_class: type[ComposarrPrompt]
 
-    def __init__(self, output_dir: Path, registry: list[dict]):
+    def __init__(self, output_dir: Path, registry: list[ServiceEntry]):
         self.output_dir = output_dir
         self.registry = registry
         self.prompter = self.prompt_service_class()
@@ -62,7 +62,7 @@ class Composarr:
         # Also collect all depends_on services
         all_needed = set(patch_map.keys())
         for entry in self.registry:
-            for patch_cls in entry.get("patches", []):
+            for patch_cls in entry.patches:
                 if patch_cls.target in patch_map:
                     all_needed.update(patch_cls.depends_on)
 

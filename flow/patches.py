@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from flow.util import load_yaml, save_yaml
 
 if TYPE_CHECKING:
-    from services.base import BaseService, Env, Patch
+    from services.base import BaseService, Env, Patch, ServiceEntry
 
 
 class PatchService:
@@ -30,7 +30,7 @@ class PatchService:
     def load(
         self,
         env: Env,
-        registry: list[dict],
+        registry: list[ServiceEntry],
         active_services: dict[str, BaseService],
     ) -> list[Patch]:
         """Read YAML and return instantiated Patch objects ready to apply."""
@@ -43,7 +43,7 @@ class PatchService:
             all_for_svc = [
                 p
                 for entry in registry
-                for p in entry["patches"]
+                for p in entry.patches
                 if p.target == svc_name
             ]
             for patch_cls in all_for_svc:

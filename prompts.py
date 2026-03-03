@@ -7,23 +7,22 @@ from pathlib import Path
 import questionary
 
 from flow.util import TIMEZONES, detect_ids, detect_timezone
-from services.base import BaseService, ComposarrPrompt, Env
+from services.base import BaseService, ComposarrPrompt, Env, ServiceEntry
 
 
 class QuestionaryPrompt(ComposarrPrompt):
     """All questionary UI code lives here."""
 
-    def select_services(self, registry: list[dict]) -> list[type[BaseService]]:
+    def select_services(self, registry: list[ServiceEntry]) -> list[type[BaseService]]:
         choices = []
         for entry in registry:
-            svc = entry["service"]
-            required = entry["group"] != "optional"
+            svc = entry.service
             choices.append(
                 questionary.Choice(
                     title=f"{svc.display_name} — {svc.description}",
                     value=svc,
                     checked=True,
-                    disabled="(required)" if required else None,
+                    disabled="(required)" if entry.required else None,
                 )
             )
 
@@ -37,9 +36,9 @@ class QuestionaryPrompt(ComposarrPrompt):
 
         # Always include required (non-optional) services
         required_svcs = [
-            entry["service"]
+            entry.service
             for entry in registry
-            if entry["group"] != "optional"
+            if entry.required
         ]
         result = list(set(selected + required_svcs))
         return result
@@ -87,18 +86,17 @@ class QuestionaryPrompt(ComposarrPrompt):
         return {"username": username, "password": password}
 
     def select_patches(
-        self, service_names: set[str], registry: list[dict]
+        self, service_names: set[str], registry: list[ServiceEntry]
     ) -> dict[str, list[str]]:
         selections: dict[str, list[str]] = {}
 
         for entry in registry:
-            svc = entry["service"]
-            if svc.name not in service_names:
+            if entry.service.name not in service_names:
                 continue
 
-            patches = entry.get("patches", [])
+            patches = entry.patches
             if not patches:
-                selections[svc.name] = []
+                selections[entry.service.name] = []
                 continue
 
             choices = []
@@ -118,11 +116,11 @@ class QuestionaryPrompt(ComposarrPrompt):
                 )
 
             if not choices:
-                selections[svc.name] = []
+                selections[entry.service.name] = []
                 continue
 
             selected = questionary.checkbox(
-                f"Select patches for {svc.display_name}:",
+                f"Select patches for {entry.service.display_name}:",
                 choices=choices,
             ).ask()
 
@@ -135,6 +133,6 @@ class QuestionaryPrompt(ComposarrPrompt):
                 and (not p.depends_on or p.depends_on.issubset(service_names))
             ]
             result = list(set(selected + mandatory_keys))
-            selections[svc.name] = result
+            selections[entry.service.name] = result
 
         return selections
