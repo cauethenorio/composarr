@@ -124,10 +124,10 @@ class SyncRadarr(Patch):
                         },
                     ],
                     "media_naming": {
-                        "folder": "plex-tmdb",
+                        "folder": "jellyfin-tmdb",
                         "movie": {
                             "rename": True,
-                            "standard": "plex-tmdb",
+                            "standard": "jellyfin-tmdb",
                         },
                     },
                     "media_management": {
