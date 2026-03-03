@@ -3,9 +3,11 @@ from .auth import SetAuth
 from .indexers import SetIndexers
 from .sync_apps import SyncApps
 
-__all__ = [
-    "SetAuth",
-    "SetAppProfile",
-    "SetIndexers",
-    "SyncApps",
+ALL_PATCHES = [
+    SetAuth,
+    SetAppProfile,
+    SetIndexers,
+    SyncApps,
 ]
+
+__all__ = ["ALL_PATCHES"]

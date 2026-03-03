@@ -1,37 +1,17 @@
 """Service registry — single source of truth for all services and patches."""
 
 from .qbittorrent import QBittorrentService
-from .qbittorrent.patches import (
-    SetAuth as SetQbtAuth,
-    SetSavePath, SetTempPath, SetCategories,
-    SetDownloadPrefs, SetConnectionPrefs, SetBitTorrentPrefs, SetSpeedPrefs,
-)
+from .qbittorrent.patches import ALL_PATCHES as qbt_patches
 from .sonarr import SonarrService
-from .sonarr.patches import (
-    SetAuth as SetSonarrAuth, SetRootFolders as SetSonarrRootFolders,
-    SetDownloadClient as SetSonarrDownloadClient, SetNaming as SetSonarrNaming,
-    SetQualityDefs as SetSonarrQualityDefs,
-    SetMediaManagement as SetSonarrMediaMgmt,
-    SetJellyfinNotification,
-)
+from .sonarr.patches import ALL_PATCHES as sonarr_patches
 from .radarr import RadarrService
-from .radarr.patches import (
-    SetAuth as SetRadarrAuth, SetRootFolders as SetRadarrRootFolders,
-    SetDownloadClient as SetRadarrDownloadClient, SetNaming as SetRadarrNaming,
-    SetQualityDefs as SetRadarrQualityDefs,
-    SetMediaManagement as SetRadarrMediaMgmt,
-)
+from .radarr.patches import ALL_PATCHES as radarr_patches
 from .prowlarr import ProwlarrService
-from .prowlarr.patches import (
-    SetAuth as SetProwlarrAuth, SetAppProfile, SetIndexers, SyncApps,
-)
+from .prowlarr.patches import ALL_PATCHES as prowlarr_patches
 from .bazarr import BazarrService
-from .bazarr.patches import (
-    SetAuth as SetBazarrAuth, ConnectSonarr, ConnectRadarr,
-    SetLanguages, SetProviders, SetSubtitleSync,
-)
+from .bazarr.patches import ALL_PATCHES as bazarr_patches
 from .jellyfin import JellyfinService
-from .jellyfin.patches import SetLibraries
+from .jellyfin.patches import ALL_PATCHES as jellyfin_patches
 from .recyclarr import RecyclarrService
 
 ALL_SERVICES: list[dict] = [
@@ -39,46 +19,33 @@ ALL_SERVICES: list[dict] = [
         "service": QBittorrentService,
         "group": "core",
         "required": True,
-        "patches": [
-            SetQbtAuth, SetSavePath, SetTempPath, SetCategories,
-            SetDownloadPrefs, SetConnectionPrefs, SetBitTorrentPrefs, SetSpeedPrefs,
-        ],
+        "patches": qbt_patches,
     },
     {
         "service": ProwlarrService,
         "group": "core",
         "required": True,
-        "patches": [SetProwlarrAuth, SetAppProfile, SetIndexers, SyncApps],
+        "patches": prowlarr_patches,
     },
     {
         "service": SonarrService,
         "group": "arr",
-        "patches": [
-            SetSonarrAuth, SetSonarrRootFolders, SetSonarrDownloadClient,
-            SetSonarrNaming, SetSonarrQualityDefs, SetSonarrMediaMgmt,
-            SetJellyfinNotification,
-        ],
+        "patches": sonarr_patches,
     },
     {
         "service": RadarrService,
         "group": "arr",
-        "patches": [
-            SetRadarrAuth, SetRadarrRootFolders, SetRadarrDownloadClient,
-            SetRadarrNaming, SetRadarrQualityDefs, SetRadarrMediaMgmt,
-        ],
+        "patches": radarr_patches,
     },
     {
         "service": JellyfinService,
         "group": "optional",
-        "patches": [SetLibraries],
+        "patches": jellyfin_patches,
     },
     {
         "service": BazarrService,
         "group": "optional",
-        "patches": [
-            SetBazarrAuth, ConnectSonarr, ConnectRadarr,
-            SetLanguages, SetProviders, SetSubtitleSync,
-        ],
+        "patches": bazarr_patches,
     },
     {
         "service": RecyclarrService,

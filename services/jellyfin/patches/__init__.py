@@ -1,3 +1,5 @@
 from .libraries import SetLibraries
 
-__all__ = ["SetLibraries"]
+ALL_PATCHES = [SetLibraries]
+
+__all__ = ["ALL_PATCHES"]

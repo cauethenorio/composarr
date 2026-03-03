@@ -6,12 +6,14 @@ from .naming import SetNaming
 from .quality_defs import SetQualityDefs
 from .root_folders import SetRootFolders
 
-__all__ = [
-    "SetAuth",
-    "SetDownloadClient",
-    "SetJellyfinNotification",
-    "SetMediaManagement",
-    "SetNaming",
-    "SetQualityDefs",
-    "SetRootFolders",
+ALL_PATCHES = [
+    SetAuth,
+    SetRootFolders,
+    SetDownloadClient,
+    SetNaming,
+    SetQualityDefs,
+    SetMediaManagement,
+    SetJellyfinNotification,
 ]
+
+__all__ = ["ALL_PATCHES"]
