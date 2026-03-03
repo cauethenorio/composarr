@@ -12,7 +12,6 @@ class SetBitTorrentPrefs(QbtPrefsPatch):
     key = "bittorrent_prefs"
     name = "BitTorrent Preferences"
     description = "Encryption, anonymous mode, tracker and seeding settings"
-    target = "qbittorrent"
     _prefs = {
         "encryption": 0,
         "anonymous_mode": False,

@@ -12,7 +12,6 @@ class SetSpeedPrefs(QbtPrefsPatch):
     key = "speed_prefs"
     name = "Speed Preferences"
     description = "Rate limiting for uTP, TCP overhead, and LAN peers"
-    target = "qbittorrent"
     _prefs = {
         "limit_utp_rate": True,
         "limit_tcp_overhead": False,
