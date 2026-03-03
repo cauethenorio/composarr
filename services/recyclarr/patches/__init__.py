@@ -1,5 +1,5 @@
-from .config import SetConfig
+from .config import SyncSonarr, SyncRadarr
 
-ALL_PATCHES = [SetConfig]
+ALL_PATCHES = [SyncSonarr, SyncRadarr]
 
 __all__ = ["ALL_PATCHES"]
