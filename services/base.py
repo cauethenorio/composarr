@@ -14,6 +14,7 @@ import httpx
 @dataclass
 class Env:
     """Environment/infrastructure settings resolved from .env."""
+
     config_dir: Path
     media_dir: Path
     output_dir: Path
@@ -28,27 +29,43 @@ class Patch(ABC):
     Subclasses set class attributes and implement is_applied/apply.
     """
 
-    key: str                        # "auth", "download_client"
-    name: str                       # "Download Client"
-    description: str = ""           # Shown in patch selection
-    target: str                     # "sonarr" — service this configures
-    depends_on: set[str] = set()    # Additional services needed
-    mandatory: bool = False         # Always applied, shown but not togglable
+    key: str  # "auth", "download_client"
+    name: str  # "Download Client"
+    description: str = ""  # Shown in patch selection
+    target: type[BaseService]  # SonarrService, not "sonarr"
+    mandatory: bool = False  # Always applied, shown but not togglable
 
     def __init__(
         self,
-        services: dict[str, BaseService],
+        target: BaseService,
         env: Env,
         auth: dict[str, str],
     ):
-        self.services = services
+        self._target = target
         self.env = env
         self.auth = auth
 
     @property
     def client(self) -> httpx.Client:
         """Convenience: target service's HTTP client."""
-        return self.services[self.target].client
+        return self._target.client
+
+    @classmethod
+    def dependencies(cls) -> set[type[BaseService]]:
+        """Auto-derive dependency service types from __init__ annotations."""
+        import inspect
+
+        sig = inspect.signature(cls.__init__)
+        deps: set[type[BaseService]] = set()
+        for param_name, param in sig.parameters.items():
+            if param_name in ("self", "target", "env", "auth"):
+                continue
+            if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
+                continue
+            annotation = param.annotation
+            if isinstance(annotation, type) and issubclass(annotation, BaseService):
+                deps.add(annotation)
+        return deps
 
     @abstractmethod
     def is_applied(self) -> bool:
@@ -65,22 +82,20 @@ class ComposarrPrompt(ABC):
     """Abstract prompt interface. Subclass to swap UI framework."""
 
     @abstractmethod
-    def select_services(self, registry: list[ServiceEntry]) -> list[type[BaseService]]:
-        ...
+    def select_services(
+        self, registry: list[ServiceEntry]
+    ) -> list[type[BaseService]]: ...
 
     @abstractmethod
-    def collect_env(self) -> Env:
-        ...
+    def collect_env(self) -> Env: ...
 
     @abstractmethod
-    def collect_auth(self) -> dict[str, str]:
-        ...
+    def collect_auth(self) -> dict[str, str]: ...
 
     @abstractmethod
     def select_patches(
         self, service_names: set[str], registry: list[ServiceEntry]
-    ) -> dict[str, list[str]]:
-        ...
+    ) -> dict[str, list[str]]: ...
 
 
 class BaseService(ABC):
@@ -93,6 +108,7 @@ class BaseService(ABC):
     port: int
     url: str = ""
     depends_on: list[str] = []
+
     # Per-service Docker volume mounts for media directories.
     # https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
     media_volumes: list[str] = []
@@ -113,8 +129,7 @@ class BaseService(ABC):
         return self._client
 
     @abstractmethod
-    def create_client(self) -> httpx.Client:
-        ...
+    def create_client(self) -> httpx.Client: ...
 
     def authenticate(self, client: httpx.Client, auth: dict[str, str]) -> bool:
         return True
@@ -179,6 +194,7 @@ class BaseArrService(BaseService):
 @dataclass
 class ServiceEntry:
     """A service and its patches in the registry."""
+
     service: type[BaseService]
     group: str  # "core" | "arr" | "optional"
     patches: list[type[Patch]] = field(default_factory=list)
