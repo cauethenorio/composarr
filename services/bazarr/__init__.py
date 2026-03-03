@@ -1,19 +1,4 @@
 from .service import BazarrService
-from .patches import (
-    ConnectRadarr,
-    ConnectSonarr,
-    SetAuth,
-    SetLanguages,
-    SetProviders,
-    SetSubtitleSync,
-)
+from .patches import ALL_PATCHES
 
-__all__ = [
-    "BazarrService",
-    "SetAuth",
-    "ConnectSonarr",
-    "ConnectRadarr",
-    "SetLanguages",
-    "SetProviders",
-    "SetSubtitleSync",
-]
+__all__ = ["BazarrService", "ALL_PATCHES"]

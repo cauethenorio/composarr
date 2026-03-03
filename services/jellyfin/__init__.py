@@ -1,7 +1,4 @@
 from .service import JellyfinService
-from .patches import SetLibraries
+from .patches import ALL_PATCHES
 
-__all__ = [
-    "JellyfinService",
-    "SetLibraries",
-]
+__all__ = ["JellyfinService", "ALL_PATCHES"]

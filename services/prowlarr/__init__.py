@@ -1,15 +1,4 @@
 from .service import ProwlarrService
-from .patches import (
-    SetAppProfile,
-    SetAuth,
-    SetIndexers,
-    SyncApps,
-)
+from .patches import ALL_PATCHES
 
-__all__ = [
-    "ProwlarrService",
-    "SetAuth",
-    "SetAppProfile",
-    "SetIndexers",
-    "SyncApps",
-]
+__all__ = ["ProwlarrService", "ALL_PATCHES"]

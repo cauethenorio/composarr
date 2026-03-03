@@ -1,21 +1,4 @@
 from .service import SonarrService
-from .patches import (
-    SetAuth,
-    SetDownloadClient,
-    SetJellyfinNotification,
-    SetMediaManagement,
-    SetNaming,
-    SetQualityDefs,
-    SetRootFolders,
-)
+from .patches import ALL_PATCHES
 
-__all__ = [
-    "SonarrService",
-    "SetAuth",
-    "SetDownloadClient",
-    "SetJellyfinNotification",
-    "SetMediaManagement",
-    "SetNaming",
-    "SetQualityDefs",
-    "SetRootFolders",
-]
+__all__ = ["SonarrService", "ALL_PATCHES"]
