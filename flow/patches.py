@@ -22,6 +22,9 @@ def _build_patch(
     target_instance = active_services[patch_cls.target.name]
 
     # Inspect __init__ for typed service deps
+    import typing
+
+    hints = typing.get_type_hints(patch_cls.__init__)
     sig = inspect.signature(patch_cls.__init__)
     deps: dict[str, BaseService] = {}
     for param_name, param in sig.parameters.items():
@@ -30,7 +33,7 @@ def _build_patch(
         if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
             continue
         from services.base import BaseService as _BS
-        annotation = param.annotation
+        annotation = hints.get(param_name, param.annotation)
         if isinstance(annotation, type) and issubclass(annotation, _BS):
             deps[param_name] = active_services[annotation.name]
 

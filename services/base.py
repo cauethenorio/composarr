@@ -54,7 +54,9 @@ class Patch(ABC):
     def dependencies(cls) -> set[type[BaseService]]:
         """Auto-derive dependency service types from __init__ annotations."""
         import inspect
+        import typing
 
+        hints = typing.get_type_hints(cls.__init__)
         sig = inspect.signature(cls.__init__)
         deps: set[type[BaseService]] = set()
         for param_name, param in sig.parameters.items():
@@ -62,7 +64,7 @@ class Patch(ABC):
                 continue
             if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
                 continue
-            annotation = param.annotation
+            annotation = hints.get(param_name, param.annotation)
             if isinstance(annotation, type) and issubclass(annotation, BaseService):
                 deps.add(annotation)
         return deps
