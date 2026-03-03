@@ -1,10 +1,13 @@
-"""Sonarr root folders patch — ensures /data/tv exists."""
+"""Sonarr root folders patch — ensures /data/media/tv exists.
+
+https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
+"""
 
 from __future__ import annotations
 
 from ...base import Patch
 
-DEFAULT_ROOT_FOLDERS = ["/data/tv"]
+DEFAULT_ROOT_FOLDERS = ["/data/media/tv"]
 
 
 class SetRootFolders(Patch):

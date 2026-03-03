@@ -1,12 +1,16 @@
-"""Jellyfin media libraries patch."""
+"""Jellyfin media libraries patch.
+
+Media paths follow TRaSH folder structure under /data/media/.
+https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
+"""
 
 from __future__ import annotations
 
 from ...base import Patch
 
 _LIBRARIES = [
-    {"name": "Movies", "collectionType": "movies", "path": "/data/movies"},
-    {"name": "TV Shows", "collectionType": "tvshows", "path": "/data/tv"},
+    {"name": "Movies", "collectionType": "movies", "path": "/data/media/movies"},
+    {"name": "TV Shows", "collectionType": "tvshows", "path": "/data/media/tv"},
 ]
 
 _LIBRARY_OPTIONS = {
