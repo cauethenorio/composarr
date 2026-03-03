@@ -43,7 +43,7 @@ class SyncSonarr(Patch):
         if not path.exists():
             return False
         config = yaml.safe_load(path.read_text()) or {}
-        sonarr = config.get("sonarr", {}).get("main", {})
+        sonarr = config.get("sonarr", {}).get("sonarr", {})
         return sonarr.get("api_key", "").lower() not in ("", "put your api key here")
 
     def apply(self) -> None:
@@ -53,7 +53,7 @@ class SyncSonarr(Patch):
 
         config = {
             "sonarr": {
-                "main": {
+                "sonarr": {
                     "base_url": "http://sonarr:8989",
                     "api_key": api_key,
                     "delete_old_custom_formats": True,
@@ -89,7 +89,7 @@ class SyncRadarr(Patch):
         if not path.exists():
             return False
         config = yaml.safe_load(path.read_text()) or {}
-        radarr = config.get("radarr", {}).get("main", {})
+        radarr = config.get("radarr", {}).get("radarr", {})
         return radarr.get("api_key", "").lower() not in ("", "put your api key here")
 
     def apply(self) -> None:
@@ -99,7 +99,7 @@ class SyncRadarr(Patch):
 
         config = {
             "radarr": {
-                "main": {
+                "radarr": {
                     "base_url": "http://radarr:7878",
                     "api_key": api_key,
                     "delete_old_custom_formats": True,
