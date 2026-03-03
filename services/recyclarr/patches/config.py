@@ -65,7 +65,7 @@ class SyncSonarr(Patch):
                         },
                     ],
                     "media_naming": {
-                        "series": "plex",
+                        "series": "jellyfin-tvdb",
                         "season": "default",
                         "episodes": {
                             "rename": True,
