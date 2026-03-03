@@ -1,0 +1,40 @@
+from pathlib import Path
+
+from flow.util import load_env, build_env, save_yaml, load_yaml, TIMEZONES
+
+
+def test_load_env(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text("PUID=1000\nPGID=1000\nTZ=UTC\nCONFIG_DIR=./config\nMEDIA_DIR=/mnt/data\n")
+    result = load_env(tmp_path)
+    assert result["PUID"] == "1000"
+    assert result["MEDIA_DIR"] == "/mnt/data"
+
+
+def test_load_env_skips_comments(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text("# comment\nKEY=val\n\n")
+    result = load_env(tmp_path)
+    assert result == {"KEY": "val"}
+
+
+def test_build_env(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text("PUID=1000\nPGID=1000\nTZ=UTC\nCONFIG_DIR=./config\nMEDIA_DIR=/mnt/data\n")
+    env = build_env(tmp_path)
+    assert env.puid == "1000"
+    assert env.config_dir == tmp_path / "config"
+    assert env.media_dir == Path("/mnt/data")
+
+
+def test_save_and_load_yaml(tmp_path):
+    data = {"auth": {"username": "admin"}, "patches": {"sonarr": ["auth"]}}
+    path = tmp_path / "test.yaml"
+    save_yaml(path, data)
+    loaded = load_yaml(path)
+    assert loaded == data
+
+
+def test_timezones_not_empty():
+    assert len(TIMEZONES) > 10
+    assert "UTC" in TIMEZONES

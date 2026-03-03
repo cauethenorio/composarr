@@ -1,0 +1,127 @@
+"""Shared utilities — env, YAML I/O, docker helpers, system detection."""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+from pathlib import Path
+
+import yaml
+
+from services.base import Env
+
+
+def load_env(output_dir: Path) -> dict[str, str]:
+    """Parse .env file into a dict."""
+    env_path = output_dir / ".env"
+    result: dict[str, str] = {}
+    if not env_path.exists():
+        return result
+    for line in env_path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if "=" in line:
+            key, _, value = line.partition("=")
+            result[key.strip()] = value.strip()
+    return result
+
+
+def build_env(output_dir: Path) -> Env:
+    """Build Env from .env file."""
+    raw = load_env(output_dir)
+    config_dir = Path(raw.get("CONFIG_DIR", "./config"))
+    if not config_dir.is_absolute():
+        config_dir = output_dir / config_dir
+    return Env(
+        config_dir=config_dir,
+        media_dir=Path(raw.get("MEDIA_DIR", "/mnt/data")),
+        output_dir=output_dir,
+        puid=raw.get("PUID", "1000"),
+        pgid=raw.get("PGID", "1000"),
+        tz=raw.get("TZ", "UTC"),
+    )
+
+
+def save_yaml(path: Path, data: dict) -> None:
+    path.write_text(yaml.dump(data, default_flow_style=False, sort_keys=False))
+
+
+def load_yaml(path: Path) -> dict:
+    return yaml.safe_load(path.read_text()) or {}
+
+
+def ensure_running(output_dir: Path) -> bool:
+    """Check if containers are running; if not, start them."""
+    try:
+        ps = subprocess.run(
+            ["docker", "compose", "ps", "--status=running", "-q"],
+            capture_output=True, text=True, cwd=str(output_dir),
+        )
+        if ps.stdout.strip():
+            print("Containers are running.")
+            return True
+    except FileNotFoundError:
+        print("ERROR: docker compose not found.")
+        return False
+
+    print("Containers not running. Starting with docker compose up -d ...")
+    result = subprocess.run(
+        ["docker", "compose", "up", "-d"],
+        capture_output=True, text=True, cwd=str(output_dir),
+    )
+    if result.stdout:
+        print(result.stdout.strip())
+    if result.stderr:
+        print(result.stderr.strip())
+    return result.returncode == 0
+
+
+def instantiate_services(
+    env: Env, registry: list[dict], names: set[str] | None = None,
+) -> dict[str, object]:
+    """Create service instances from registry. If names given, filter to those."""
+    result = {}
+    for entry in registry:
+        svc_cls = entry["service"]
+        if names and svc_cls.name not in names:
+            continue
+        svc = svc_cls(env)
+        result[svc_cls.name] = svc
+    return result
+
+
+# ── System detection ──
+
+
+TIMEZONES = [
+    "UTC",
+    "America/New_York", "America/Chicago", "America/Denver",
+    "America/Los_Angeles", "America/Sao_Paulo",
+    "America/Argentina/Buenos_Aires", "America/Mexico_City",
+    "Europe/London", "Europe/Paris", "Europe/Berlin", "Europe/Madrid",
+    "Europe/Rome", "Europe/Amsterdam", "Europe/Stockholm", "Europe/Lisbon",
+    "Asia/Tokyo", "Asia/Shanghai", "Asia/Kolkata", "Asia/Singapore",
+    "Australia/Sydney", "Australia/Melbourne", "Pacific/Auckland",
+]
+
+
+def detect_ids() -> tuple[str, str]:
+    try:
+        puid = subprocess.check_output(["id", "-u"], text=True).strip()
+        pgid = subprocess.check_output(["id", "-g"], text=True).strip()
+        return puid, pgid
+    except Exception:
+        return "1000", "1000"
+
+
+def detect_timezone() -> str:
+    try:
+        link = os.readlink("/etc/localtime")
+        match = re.search(r"zoneinfo/(.+)$", link)
+        if match:
+            return match.group(1)
+    except Exception:
+        pass
+    return os.environ.get("TZ", "UTC")
