@@ -63,8 +63,8 @@ class Composarr:
         all_needed = {name for name, keys in patch_map.items() if keys}
         for entry in self.registry:
             for patch_cls in entry.patches:
-                if patch_cls.target in patch_map:
-                    all_needed.update(patch_cls.depends_on)
+                if patch_cls.target.name in patch_map:
+                    all_needed.update(dep.name for dep in patch_cls.dependencies())
 
         active_services = instantiate_services(env, self.registry, all_needed)
 
@@ -91,11 +91,11 @@ class Composarr:
             try:
                 if not patch.is_applied():
                     patch.apply()
-                    print(f"  [{patch.target}] {patch.name}: applied")
+                    print(f"  [{patch.target.name}] {patch.name}: applied")
                 else:
-                    print(f"  [{patch.target}] {patch.name}: already applied")
+                    print(f"  [{patch.target.name}] {patch.name}: already applied")
             except Exception as e:
-                print(f"  [{patch.target}] {patch.name}: ERROR — {e}")
+                print(f"  [{patch.target.name}] {patch.name}: ERROR — {e}")
 
     def run(self):
         """Main flow: compose → select → apply."""

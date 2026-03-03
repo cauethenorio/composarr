@@ -102,9 +102,8 @@ class QuestionaryPrompt(ComposarrPrompt):
             choices = []
             for patch_cls in patches:
                 # Skip patches whose dependencies aren't met
-                if patch_cls.depends_on and not patch_cls.depends_on.issubset(
-                    service_names
-                ):
+                dep_names = {d.name for d in patch_cls.dependencies()}
+                if dep_names and not dep_names.issubset(service_names):
                     continue
                 choices.append(
                     questionary.Choice(
@@ -135,7 +134,7 @@ class QuestionaryPrompt(ComposarrPrompt):
             # Always include mandatory patches
             mandatory_keys = [
                 p.key for p in patches if p.mandatory
-                and (not p.depends_on or p.depends_on.issubset(service_names))
+                and {d.name for d in p.dependencies()}.issubset(service_names)
             ]
             result = list(set(selected + mandatory_keys))
             selections[entry.service.name] = result
