@@ -5,6 +5,9 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 
 from ...base import Patch
+from ...radarr.service import RadarrService
+from ...sonarr.service import SonarrService
+from ..service import ProwlarrService
 
 _SYNC_APPS = [
     {
@@ -35,9 +38,13 @@ class SyncApps(Patch):
     key = "sync_apps"
     name = "App Sync"
     description = "Register Sonarr/Radarr so indexers auto-sync to them"
-    target = "prowlarr"
-    depends_on = {"sonarr", "radarr"}
+    target = ProwlarrService
     mandatory = True
+
+    def __init__(self, *args, sonarr: SonarrService, radarr: RadarrService, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.sonarr = sonarr
+        self.radarr = radarr
 
     def _read_api_key(self, service_name: str) -> str | None:
         config_path = self.env.config_dir / service_name / "config.xml"

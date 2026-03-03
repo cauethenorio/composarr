@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
-
 from ...base import Patch
+from ...sonarr.service import SonarrService
+from ..service import BazarrService
 
 
 class ConnectSonarr(Patch):
     key = "connect_sonarr"
     name = "Sonarr Connection"
     description = "Wire Bazarr to Sonarr for TV show subtitles"
-    target = "bazarr"
-    depends_on = {"sonarr"}
+    target = BazarrService
     mandatory = True
+
+    def __init__(self, *args, sonarr: SonarrService, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.sonarr = sonarr
 
     def is_applied(self) -> bool:
         resp = self.client.get("/api/system/settings")
@@ -37,12 +40,4 @@ class ConnectSonarr(Patch):
         )
 
     def _read_sonarr_api_key(self) -> str | None:
-        config_path = self.env.config_dir / "sonarr" / "config.xml"
-        if not config_path.exists():
-            return None
-        try:
-            tree = ET.parse(config_path)
-            key_el = tree.find("ApiKey")
-            return key_el.text if key_el is not None else None
-        except ET.ParseError:
-            return None
+        return self.sonarr.read_api_key()

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from ...base import Patch
+from ..service import QBittorrentService
 
 
 class QbtPrefsPatch(Patch):
@@ -13,7 +14,7 @@ class QbtPrefsPatch(Patch):
     Subclasses set ``_prefs`` to the dict of preferences to enforce.
     """
 
-    target = "qbittorrent"
+    target = QBittorrentService
     mandatory = True
     _prefs: dict
 
@@ -34,7 +35,7 @@ class QbtPrefPatch(Patch):
     Subclasses set ``_remote_key``, ``_value``, and optionally ``_extra_prefs``.
     """
 
-    target = "qbittorrent"
+    target = QBittorrentService
     mandatory = True
     _remote_key: str
     _value: str

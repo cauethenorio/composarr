@@ -6,6 +6,7 @@ https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
 from __future__ import annotations
 
 from ...base import Patch
+from ..service import SonarrService
 
 DEFAULT_ROOT_FOLDERS = ["/data/media/tv"]
 
@@ -14,7 +15,7 @@ class SetRootFolders(Patch):
     key = "root_folders"
     name = "Root Folders"
     description = "Paths where TV shows are stored"
-    target = "sonarr"
+    target = SonarrService
     mandatory = True
 
     def is_applied(self) -> bool:

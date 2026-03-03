@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from ...base import Patch
+from ..service import BazarrService
 
 
 class SetSubtitleSync(Patch):
     key = "subtitle_sync"
     name = "Subtitle Sync"
     description = "Auto-sync subtitles with TRaSH-recommended thresholds"
-    target = "bazarr"
+    target = BazarrService
     mandatory = True
 
     def is_applied(self) -> bool:

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from ...base import Patch
+from ..service import ProwlarrService
 
 
 class SetAppProfile(Patch):
     key = "app_profile"
     name = "App Profile"
     description = "Minimum seeders filter for public trackers (rejects fakes)"
-    target = "prowlarr"
+    target = ProwlarrService
     mandatory = True
 
     PROFILE_NAME = "Public Trackers"

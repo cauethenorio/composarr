@@ -2,25 +2,12 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
-
 import yaml
 
 from ...base import Patch
-
-
-def _read_api_key(env, service_name: str) -> str | None:
-    config_path = env.config_dir / service_name / "config.xml"
-    if not config_path.exists():
-        return None
-    try:
-        tree = ET.parse(config_path)
-        key_el = tree.find("ApiKey")
-        if key_el is None or not key_el.text:
-            return None
-        return key_el.text
-    except ET.ParseError:
-        return None
+from ...radarr.service import RadarrService
+from ...sonarr.service import SonarrService
+from ..service import RecyclarrService
 
 
 def _configs_dir(env):
@@ -31,9 +18,12 @@ class SyncSonarr(Patch):
     key = "sync_sonarr"
     name = "Sync Sonarr"
     description = "TRaSH quality profiles and custom formats for Sonarr"
-    target = "recyclarr"
-    depends_on = {"sonarr"}
+    target = RecyclarrService
     mandatory = True
+
+    def __init__(self, *args, sonarr: SonarrService, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.sonarr = sonarr
 
     def _config_path(self):
         return _configs_dir(self.env) / "sonarr.yml"
@@ -47,7 +37,7 @@ class SyncSonarr(Patch):
         return sonarr.get("api_key", "").lower() not in ("", "put your api key here")
 
     def apply(self) -> None:
-        api_key = _read_api_key(self.env, "sonarr")
+        api_key = self.sonarr.read_api_key()
         if not api_key:
             return
 
@@ -90,9 +80,12 @@ class SyncRadarr(Patch):
     key = "sync_radarr"
     name = "Sync Radarr"
     description = "TRaSH quality profiles and custom formats for Radarr"
-    target = "recyclarr"
-    depends_on = {"radarr"}
+    target = RecyclarrService
     mandatory = True
+
+    def __init__(self, *args, radarr: RadarrService, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.radarr = radarr
 
     def _config_path(self):
         return _configs_dir(self.env) / "radarr.yml"
@@ -106,7 +99,7 @@ class SyncRadarr(Patch):
         return radarr.get("api_key", "").lower() not in ("", "put your api key here")
 
     def apply(self) -> None:
-        api_key = _read_api_key(self.env, "radarr")
+        api_key = self.radarr.read_api_key()
         if not api_key:
             return
 

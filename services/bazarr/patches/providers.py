@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from ...base import Patch
+from ..service import BazarrService
 
 _DEFAULT_PROVIDERS = ["gestdown", "podnapisi", "opensubtitlescom"]
 
@@ -13,7 +14,7 @@ class SetProviders(Patch):
     key = "providers"
     name = "Subtitle Providers"
     description = "Free subtitle providers enabled by default"
-    target = "bazarr"
+    target = BazarrService
     mandatory = True
 
     def is_applied(self) -> bool:

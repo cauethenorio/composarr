@@ -5,13 +5,14 @@ from __future__ import annotations
 import hashlib
 
 from ...base import Patch
+from ..service import BazarrService
 
 
 class SetAuth(Patch):
     key = "auth"
     name = "Authentication"
     description = "Admin credentials for web UI"
-    target = "bazarr"
+    target = BazarrService
     mandatory = True
 
     def is_applied(self) -> bool:

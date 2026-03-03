@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from ...base import Patch
+from ..service import SonarrService
 
 
 class SetMediaManagement(Patch):
     key = "media_management"
     name = "Media Management"
     description = "Enable hardlinks and import extra files (subtitles, nfo)"
-    target = "sonarr"
+    target = SonarrService
     mandatory = True
 
     def is_applied(self) -> bool:

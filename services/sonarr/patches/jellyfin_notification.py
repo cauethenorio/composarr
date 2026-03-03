@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 from ...base import Patch
+from ...jellyfin.service import JellyfinService
+from ..service import SonarrService
 
 
 class SetJellyfinNotification(Patch):
     key = "jellyfin_notification"
     name = "Jellyfin Notification"
     description = "Notifies Jellyfin to scan library on import/rename"
-    target = "sonarr"
-    depends_on = {"jellyfin"}
+    target = SonarrService
+
+    def __init__(self, *args, jellyfin: JellyfinService, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.jellyfin = jellyfin
 
     def is_applied(self) -> bool:
         existing = self.client.get("/api/v3/notification").json()
@@ -21,8 +26,7 @@ class SetJellyfinNotification(Patch):
             return
 
         # Get a Jellyfin API key for Sonarr to use
-        jf_service = self.services["jellyfin"]
-        jf_client = jf_service.client
+        jf_client = self.jellyfin.client
         jf_client.post("/Auth/Keys", params={"app": "Sonarr"})
         keys_resp = jf_client.get("/Auth/Keys")
         api_key = None

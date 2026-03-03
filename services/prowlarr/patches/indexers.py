@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ...base import Patch
+from ..service import ProwlarrService
 from .app_profile import SetAppProfile
 
 POPULAR_INDEXERS = [
@@ -21,7 +22,7 @@ class SetIndexers(Patch):
     key = "indexers"
     name = "Indexers"
     description = "Public indexers (torrent sites) to search"
-    target = "prowlarr"
+    target = ProwlarrService
 
     def _get_profile_id(self) -> int:
         profiles = self.client.get("/api/v1/appprofile").json()

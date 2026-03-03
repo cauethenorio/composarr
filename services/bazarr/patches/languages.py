@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from ...base import Patch
+from ..service import BazarrService
 
 DEFAULT_LANGUAGE_CODES = ["eng"]
 
@@ -13,7 +14,7 @@ class SetLanguages(Patch):
     key = "languages"
     name = "Subtitle Languages"
     description = "Languages to search subtitles for (English by default)"
-    target = "bazarr"
+    target = BazarrService
 
     def is_applied(self) -> bool:
         resp = self.client.get("/api/system/settings")

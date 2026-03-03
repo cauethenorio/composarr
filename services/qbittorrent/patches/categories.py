@@ -7,13 +7,14 @@ https://trash-guides.info/Downloaders/qBittorrent/How-to-add-categories/
 from __future__ import annotations
 
 from ...base import Patch
+from ..service import QBittorrentService
 
 
 class SetCategories(Patch):
     key = "categories"
     name = "Categories"
     description = "Download categories for arr apps (auto-managed)"
-    target = "qbittorrent"
+    target = QBittorrentService
     mandatory = True
 
     _categories = [

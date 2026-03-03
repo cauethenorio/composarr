@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from ...base import Patch
+from ..service import SonarrService
 
 
 class SetAuth(Patch):
     key = "auth"
     name = "Authentication"
     description = "Admin credentials for web UI"
-    target = "sonarr"
+    target = SonarrService
     mandatory = True
 
     def is_applied(self) -> bool:

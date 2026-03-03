@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 from ...base import Patch
+from ...qbittorrent.service import QBittorrentService
+from ..service import RadarrService
 
 
 class SetDownloadClient(Patch):
     key = "download_client"
     name = "qBittorrent"
     description = "Connects qBittorrent as download client"
-    target = "radarr"
-    depends_on = {"qbittorrent"}
+    target = RadarrService
+
+    def __init__(self, *args, qbittorrent: QBittorrentService, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.qbittorrent = qbittorrent
 
     def is_applied(self) -> bool:
         existing = self.client.get("/api/v3/downloadclient").json()

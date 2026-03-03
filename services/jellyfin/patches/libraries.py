@@ -7,6 +7,7 @@ https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
 from __future__ import annotations
 
 from ...base import Patch
+from ..service import JellyfinService
 
 _LIBRARIES = [
     {"name": "Movies", "collectionType": "movies", "path": "/data/media/movies"},
@@ -29,7 +30,7 @@ class SetLibraries(Patch):
     key = "libraries"
     name = "Media Libraries"
     description = "Create Movies and TV Shows libraries for Jellyfin"
-    target = "jellyfin"
+    target = JellyfinService
     mandatory = True
 
     def is_applied(self) -> bool:

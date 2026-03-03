@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 from ...base import Patch
+from ..service import QBittorrentService
 
 
 class SetAuth(Patch):
@@ -16,7 +17,7 @@ class SetAuth(Patch):
     key = "auth"
     name = "Authentication"
     description = "Admin credentials for web UI"
-    target = "qbittorrent"
+    target = QBittorrentService
     mandatory = True
 
     def is_applied(self) -> bool:

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from ...base import Patch
+from ..service import RadarrService
 
 
 class SetAuth(Patch):
     key = "auth"
     name = "Authentication"
     description = "Admin credentials for web UI"
-    target = "radarr"
+    target = RadarrService
     mandatory = True
 
     def is_applied(self) -> bool:

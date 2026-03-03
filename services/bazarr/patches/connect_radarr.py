@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
-
 from ...base import Patch
+from ...radarr.service import RadarrService
+from ..service import BazarrService
 
 
 class ConnectRadarr(Patch):
     key = "connect_radarr"
     name = "Radarr Connection"
     description = "Wire Bazarr to Radarr for movie subtitles"
-    target = "bazarr"
-    depends_on = {"radarr"}
+    target = BazarrService
     mandatory = True
+
+    def __init__(self, *args, radarr: RadarrService, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.radarr = radarr
 
     def is_applied(self) -> bool:
         resp = self.client.get("/api/system/settings")
@@ -37,12 +40,4 @@ class ConnectRadarr(Patch):
         )
 
     def _read_radarr_api_key(self) -> str | None:
-        config_path = self.env.config_dir / "radarr" / "config.xml"
-        if not config_path.exists():
-            return None
-        try:
-            tree = ET.parse(config_path)
-            key_el = tree.find("ApiKey")
-            return key_el.text if key_el is not None else None
-        except ET.ParseError:
-            return None
+        return self.radarr.read_api_key()
