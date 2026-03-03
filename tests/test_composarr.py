@@ -35,7 +35,7 @@ class FakePatch(Patch):
 
 
 FAKE_REGISTRY = [
-    {"service": FakeService, "group": "core", "required": True, "patches": [FakePatch]},
+    {"service": FakeService, "group": "core", "patches": [FakePatch]},
 ]
 
 

@@ -12,13 +12,11 @@ ALL_SERVICES: list[dict] = [
     {
         "service": QBittorrentService,
         "group": "core",
-        "required": True,
         "patches": qbt_patches,
     },
     {
         "service": ProwlarrService,
         "group": "core",
-        "required": True,
         "patches": prowlarr_patches,
     },
     {

@@ -17,7 +17,7 @@ class QuestionaryPrompt(ComposarrPrompt):
         choices = []
         for entry in registry:
             svc = entry["service"]
-            required = entry.get("required", False)
+            required = entry["group"] != "optional"
             choices.append(
                 questionary.Choice(
                     title=f"{svc.display_name} — {svc.description}",
@@ -35,11 +35,11 @@ class QuestionaryPrompt(ComposarrPrompt):
         if selected is None:
             raise SystemExit("Aborted.")
 
-        # Always include required services
+        # Always include required (non-optional) services
         required_svcs = [
             entry["service"]
             for entry in registry
-            if entry.get("required", False)
+            if entry["group"] != "optional"
         ]
         result = list(set(selected + required_svcs))
         return result
