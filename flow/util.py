@@ -14,10 +14,10 @@ from services.base import Env
 
 
 def load_env(output_dir: Path) -> dict[str, str]:
-    """Parse .env file into a dict."""
+    """Parse .env file into a dict. Raises FileNotFoundError if missing."""
     env_path = output_dir / ".env"
     if not env_path.exists():
-        return {}
+        raise FileNotFoundError(f"No .env file found in {output_dir}")
     return {k: v for k, v in dotenv_values(env_path).items() if v is not None}
 
 

@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from flow.util import load_env, save_env, build_env, save_yaml, load_yaml, TIMEZONES
 
 
@@ -9,6 +11,11 @@ def test_load_env(tmp_path):
     result = load_env(tmp_path)
     assert result["PUID"] == "1000"
     assert result["MEDIA_DIR"] == "/mnt/data"
+
+
+def test_load_env_missing_file(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        load_env(tmp_path)
 
 
 def test_load_env_skips_comments(tmp_path):
