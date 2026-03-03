@@ -1,0 +1,48 @@
+"""Radarr download client (qBittorrent) patch."""
+
+from __future__ import annotations
+
+from ...base import Patch
+
+
+class SetDownloadClient(Patch):
+    key = "download_client"
+    name = "qBittorrent"
+    description = "Connects qBittorrent as download client"
+    target = "radarr"
+    depends_on = {"qbittorrent"}
+
+    def is_applied(self) -> bool:
+        existing = self.client.get("/api/v3/downloadclient").json()
+        return any(c.get("implementation") == "QBittorrent" for c in existing)
+
+    def apply(self) -> None:
+        if self.is_applied():
+            return
+        self.client.post(
+            "/api/v3/downloadclient",
+            json={
+                "enable": True,
+                "protocol": "torrent",
+                "priority": 1,
+                "removeCompletedDownloads": True,
+                "removeFailedDownloads": True,
+                "name": "qBittorrent",
+                "implementation": "QBittorrent",
+                "configContract": "QBittorrentSettings",
+                "fields": [
+                    {"name": "host", "value": "qbittorrent"},
+                    {"name": "port", "value": 8080},
+                    {"name": "useSsl", "value": False},
+                    {"name": "urlBase", "value": ""},
+                    {"name": "username", "value": self.auth["username"]},
+                    {"name": "password", "value": self.auth["password"]},
+                    {"name": "movieCategory", "value": "radarr"},
+                    {"name": "initialState", "value": 0},
+                    {"name": "sequentialOrder", "value": False},
+                    {"name": "firstAndLast", "value": False},
+                    {"name": "contentLayout", "value": 0},
+                ],
+                "tags": [],
+            },
+        )
