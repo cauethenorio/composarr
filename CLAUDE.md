@@ -1,12 +1,13 @@
 # composarr
 
 Wizard for setting up a media server stack (Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Bazarr, Recyclarr).
-CLI frontend via questionary.
+CLI frontend via beaupy + Rich.
 
 ## Architecture
 
 - **`flow/` package** — business logic: `ComposeService` (docker-compose generation), `PatchService` (patch YAML I/O), shared utilities in `flow/util.py`
-- **`prompts.py`** — all questionary UI code behind `ComposarrPrompt` ABC (swappable)
+- **`prompts.py`** — beaupy prompts implementing `ComposarrPrompt` ABC
+- **`ui.py`** — Rich console output helpers (phase headers, patch status, spinners, summary)
 - **`composarr.py`** — `Composarr` orchestrator: pluggable via class attributes, runs the 3-phase wizard
 - **`main.py`** — CLI entry point, wires concrete defaults
 - **Two-phase wizard** based on file existence: Compose → Patch (select + apply)
@@ -20,7 +21,8 @@ CLI frontend via questionary.
 
 - `main.py` — CLI entry point (`composarr` console script)
 - `composarr.py` — `Composarr` orchestrator class (generic, no concrete defaults)
-- `prompts.py` — `QuestionaryPrompt` implementing `ComposarrPrompt` ABC
+- `prompts.py` — `BeaupyPrompt` implementing `ComposarrPrompt` ABC
+- `ui.py` — Rich console output (spinners, patch status, docker status, summary)
 - `flow/__init__.py` — re-exports `ComposeService`, `PatchService`
 - `flow/util.py` — shared utilities: `load_env`, `save_env`, `build_env`, `save_yaml`, `load_yaml`, `ensure_running`, `instantiate_services`, `TIMEZONES`
 - `flow/compose.py` — `ComposeService` class (generate/parse docker-compose.yml)

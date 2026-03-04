@@ -4,12 +4,12 @@ import sys
 from pathlib import Path
 
 from composarr import Composarr
-from prompts import QuestionaryPrompt
+from prompts import BeaupyPrompt
 from services import ALL_SERVICES
 
 
 class DefaultComposarr(Composarr):
-    prompt_service_class = QuestionaryPrompt
+    prompt_service_class = BeaupyPrompt
 
 
 def main():

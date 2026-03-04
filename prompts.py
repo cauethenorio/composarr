@@ -1,90 +1,112 @@
-"""QuestionaryPrompt — default CLI prompt implementation using questionary."""
+"""CLI prompts via beaupy."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-import questionary
+import beaupy
 
+import ui
 from flow.util import TIMEZONES, detect_ids, detect_timezone
 from services.base import BaseService, ComposarrPrompt, Env, ServiceEntry
 
 
-class QuestionaryPrompt(ComposarrPrompt):
-    """All questionary UI code lives here."""
+def _abort_guard(func):
+    """Decorator to convert KeyboardInterrupt to SystemExit('Aborted.')."""
+    def wrapper(*args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+        except KeyboardInterrupt:
+            raise SystemExit("Aborted.")
+    return wrapper
 
+
+class BeaupyPrompt(ComposarrPrompt):
+    """Inline CLI prompts via beaupy."""
+
+    @_abort_guard
     def select_services(self, registry: list[ServiceEntry]) -> list[type[BaseService]]:
-        choices = []
+        required: list[type[BaseService]] = []
+        optional_entries: list[ServiceEntry] = []
+
         for entry in registry:
-            svc = entry.service
-            choices.append(
-                questionary.Choice(
-                    title=f"{svc.display_name} — {svc.description}",
-                    value=svc,
-                    checked=True,
-                    disabled="(required)" if entry.required else None,
-                )
-            )
+            if entry.required:
+                required.append(entry.service)
+                svc = entry.service
+                ui.console.print(f"  [green]\u2713[/green] {svc.display_name} \u2014 {svc.description} [dim](required)[/dim]")
+            else:
+                optional_entries.append(entry)
 
-        selected = questionary.checkbox(
-            "Select services for your media stack:",
-            choices=choices,
-        ).ask()
+        if not optional_entries:
+            return required
 
-        if selected is None:
+        options = [
+            f"{e.service.display_name} \u2014 {e.service.description}"
+            for e in optional_entries
+        ]
+        # Pre-select all optional services (all ticked by default)
+        ticked = list(range(len(options)))
+
+        selected_indices = beaupy.select_multiple(
+            options,
+            tick_character="\u2713",
+            ticked_indices=ticked,
+            return_indices=True,
+        )
+
+        if selected_indices is None:
             raise SystemExit("Aborted.")
 
-        # Always include required (non-optional) services
-        required_svcs = [
-            entry.service
-            for entry in registry
-            if entry.required
-        ]
-        result = list(set(selected + required_svcs))
-        return result
+        selected = [optional_entries[i].service for i in selected_indices]
+        return list(set(required + selected))
 
+    @_abort_guard
     def collect_env(self) -> Env:
         puid, pgid = detect_ids()
         tz = detect_timezone()
 
-        media_dir = questionary.text(
-            "Media directory (host path to your media library):",
-            default="/mnt/data",
-        ).ask()
-        config_dir = questionary.text(
-            "Config directory (host path for service configs):",
-            default="./config",
-        ).ask()
-        puid = questionary.text("PUID (user ID for file permissions):", default=puid).ask()
-        pgid = questionary.text("PGID (group ID for file permissions):", default=pgid).ask()
-        tz = questionary.select("Timezone:", choices=TIMEZONES, default=tz).ask()
+        media_dir = beaupy.prompt("Media directory (host path to your media library):", initial_value="/mnt/data")
+        if media_dir is None:
+            raise SystemExit("Aborted.")
 
-        if any(v is None for v in [media_dir, config_dir, puid, pgid, tz]):
+        config_dir = beaupy.prompt("Config directory (host path for service configs):", initial_value="./config")
+        if config_dir is None:
+            raise SystemExit("Aborted.")
+
+        puid = beaupy.prompt("PUID (user ID for file permissions):", initial_value=puid)
+        if puid is None:
+            raise SystemExit("Aborted.")
+
+        pgid = beaupy.prompt("PGID (group ID for file permissions):", initial_value=pgid)
+        if pgid is None:
+            raise SystemExit("Aborted.")
+
+        selected_tz = beaupy.select(TIMEZONES, preprocessor=lambda val: val, cursor_index=TIMEZONES.index(tz) if tz in TIMEZONES else 0)
+        if selected_tz is None:
             raise SystemExit("Aborted.")
 
         return Env(
             config_dir=Path(config_dir),
             media_dir=Path(media_dir),
-            output_dir=Path("."),  # placeholder, overridden by Composarr
+            output_dir=Path("."),
             puid=puid,
             pgid=pgid,
-            tz=tz,
+            tz=selected_tz,
         )
 
+    @_abort_guard
     def collect_auth(self) -> dict[str, str]:
-        username = questionary.text(
-            "Admin username (shared across all services):",
-            default="admin",
-        ).ask()
-        password = questionary.password(
-            "Admin password (shared across all services):",
-        ).ask()
+        username = beaupy.prompt("Admin username (shared across all services):", initial_value="admin")
+        if username is None:
+            raise SystemExit("Aborted.")
 
-        if username is None or password is None:
+        password = beaupy.prompt("Admin password (shared across all services):", secure=True)
+        if password is None:
             raise SystemExit("Aborted.")
 
         return {"username": username, "password": password}
 
+    @_abort_guard
     def select_patches(
         self, service_names: set[str], registry: list[ServiceEntry]
     ) -> dict[str, list[str]]:
@@ -99,44 +121,54 @@ class QuestionaryPrompt(ComposarrPrompt):
                 selections[entry.service.name] = []
                 continue
 
-            choices = []
+            eligible: list[tuple[type, bool]] = []
             for patch_cls in patches:
-                # Skip patches whose dependencies aren't met
                 dep_names = {d.name for d in patch_cls.dependencies()}
                 if dep_names and not dep_names.issubset(service_names):
                     continue
-                choices.append(
-                    questionary.Choice(
-                        title=f"{patch_cls.name} — {patch_cls.description}",
-                        value=patch_cls.key,
-                        checked=True,
-                        disabled="(required)" if patch_cls.mandatory else None,
-                    )
-                )
+                eligible.append((patch_cls, patch_cls.mandatory))
 
-            if not choices:
+            if not eligible:
                 selections[entry.service.name] = []
                 continue
 
-            # Skip prompt when all choices are mandatory (nothing to toggle)
-            if all(c.disabled for c in choices):
-                selections[entry.service.name] = [c.value for c in choices]
+            # Skip prompt when all are mandatory
+            if all(m for _, m in eligible):
+                selections[entry.service.name] = [p.key for p, _ in eligible]
                 continue
 
-            selected = questionary.checkbox(
-                f"Select patches for {entry.service.display_name}:",
-                choices=choices,
-            ).ask()
+            mandatory_keys: list[str] = []
+            optional_patches: list[type] = []
 
-            if selected is None:
+            ui.print_service_header(entry.service.display_name)
+            for patch_cls, mandatory in eligible:
+                if mandatory:
+                    mandatory_keys.append(patch_cls.key)
+                    ui.console.print(f"    [green]\u2713[/green] {patch_cls.name} \u2014 {patch_cls.description} [dim](required)[/dim]")
+                else:
+                    optional_patches.append(patch_cls)
+
+            if not optional_patches:
+                selections[entry.service.name] = mandatory_keys
+                continue
+
+            options = [
+                f"{p.name} \u2014 {p.description}"
+                for p in optional_patches
+            ]
+            ticked = list(range(len(options)))
+
+            selected_indices = beaupy.select_multiple(
+                options,
+                tick_character="\u2713",
+                ticked_indices=ticked,
+                return_indices=True,
+            )
+
+            if selected_indices is None:
                 raise SystemExit("Aborted.")
 
-            # Always include mandatory patches
-            mandatory_keys = [
-                p.key for p in patches if p.mandatory
-                and {d.name for d in p.dependencies()}.issubset(service_names)
-            ]
-            result = list(set(selected + mandatory_keys))
-            selections[entry.service.name] = result
+            selected_keys = [optional_patches[i].key for i in selected_indices]
+            selections[entry.service.name] = list(set(mandatory_keys + selected_keys))
 
         return selections
