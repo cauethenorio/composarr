@@ -13,18 +13,21 @@ class SetMediaManagement(Patch):
     target_class = SonarrService
     mandatory = True
 
+    target: SonarrService
+
     def is_applied(self) -> bool:
-        config = self.target.client.get("/api/v3/config/mediamanagement").json()
+        config = self.target.client.get_config("mediamanagement")
         return (
             config.get("copyUsingHardlinks") is True
             and config.get("importExtraFiles") is True
         )
 
     def apply(self) -> None:
-        config = self.target.client.get("/api/v3/config/mediamanagement").json()
-        config["copyUsingHardlinks"] = True
-        config["importExtraFiles"] = True
-        config["extraFileExtensions"] = "srt,nfo,sub,idx,ass,ssa"
-        self.target.client.put(
-            f"/api/v3/config/mediamanagement/{config['id']}", json=config
+        self.target.client.update_config(
+            "mediamanagement",
+            {
+                "copyUsingHardlinks": True,
+                "importExtraFiles": True,
+                "extraFileExtensions": "srt,nfo,sub,idx,ass,ssa",
+            },
         )

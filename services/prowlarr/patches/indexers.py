@@ -10,8 +10,16 @@ POPULAR_INDEXERS = [
     {"name": "eztv", "display_name": "EZTV", "description": "TV torrents"},
     {"name": "yts", "display_name": "YTS", "description": "Movie torrents (YIFY)"},
     {"name": "1337x", "display_name": "1337x", "description": "General torrents"},
-    {"name": "thepiratebay", "display_name": "The Pirate Bay", "description": "General torrents"},
-    {"name": "limetorrents", "display_name": "LimeTorrents", "description": "General torrents"},
+    {
+        "name": "thepiratebay",
+        "display_name": "The Pirate Bay",
+        "description": "General torrents",
+    },
+    {
+        "name": "limetorrents",
+        "display_name": "LimeTorrents",
+        "description": "General torrents",
+    },
     {"name": "nyaasi", "display_name": "Nyaa.si", "description": "Anime torrents"},
 ]
 
@@ -24,16 +32,17 @@ class SetIndexers(Patch):
     description = "Add public indexers to search"
     target_class = ProwlarrService
 
+    target: ProwlarrService
+
     def _get_profile_id(self) -> int:
-        profiles = self.target.client.get("/api/v1/appprofile").json()
+        profiles = self.target.client.list_items("appprofile")
         for p in profiles:
             if p["name"] == SetAppProfile.PROFILE_NAME:
                 return p["id"]
         return 1
 
     def _get_existing_definitions(self) -> list[str]:
-        resp = self.target.client.get("/api/v1/indexer")
-        indexers = resp.json() if resp.status_code == 200 else []
+        indexers = self.target.client.list_items("indexer")
         return [
             field["value"]
             for idx in indexers
@@ -57,9 +66,9 @@ class SetIndexers(Patch):
                 if idx["name"] == definition:
                     display = idx["display_name"]
                     break
-            self.target.client.post(
-                "/api/v1/indexer",
-                json={
+            self.target.client.create_item(
+                "indexer",
+                {
                     "name": display,
                     "enable": True,
                     "priority": 25,

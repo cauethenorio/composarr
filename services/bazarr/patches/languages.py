@@ -16,9 +16,10 @@ class SetLanguages(Patch):
     description = "Set subtitle languages"
     target_class = BazarrService
 
+    target: BazarrService
+
     def is_applied(self) -> bool:
-        resp = self.target.client.get("/api/system/settings")
-        settings = resp.json()
+        settings = self.target.client.get_settings()
         general = settings.get("general", {})
         return (
             general.get("serie_default_enabled") is True
@@ -28,31 +29,36 @@ class SetLanguages(Patch):
     def apply(self) -> None:
         # Create a default language profile
         items = [
-            {"id": i + 1, "language": code, "hi": False,
-             "forced": False, "audio_exclude": False}
+            {
+                "id": i + 1,
+                "language": code,
+                "hi": False,
+                "forced": False,
+                "audio_exclude": False,
+            }
             for i, code in enumerate(DEFAULT_LANGUAGE_CODES)
         ]
-        profile = json.dumps([{
-            "profileId": 1,
-            "name": "Default",
-            "items": items,
-            "cutoff": None,
-            "mustContain": [],
-            "mustNotContain": [],
-            "originalFormat": False,
-        }])
-        self.target.client.post(
-            "/api/system/settings",
-            data={"languages-profiles": profile},
+        profile = json.dumps(
+            [
+                {
+                    "profileId": 1,
+                    "name": "Default",
+                    "items": items,
+                    "cutoff": None,
+                    "mustContain": [],
+                    "mustNotContain": [],
+                    "originalFormat": False,
+                }
+            ]
         )
+        self.target.client.update_settings({"languages-profiles": profile})
 
         # Set profile as default for both series and movies
-        self.target.client.post(
-            "/api/system/settings",
-            data={
-                "settings-general-serie_default_enabled": "True",
+        self.target.client.update_settings(
+            {
+                "settings-general-serie_default_enabled": True,
                 "settings-general-serie_default_profile": "1",
-                "settings-general-movie_default_enabled": "True",
+                "settings-general-movie_default_enabled": True,
                 "settings-general-movie_default_profile": "1",
-            },
+            }
         )

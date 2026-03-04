@@ -17,9 +17,10 @@ class SetProviders(Patch):
     target_class = BazarrService
     mandatory = True
 
+    target: BazarrService
+
     def is_applied(self) -> bool:
-        resp = self.target.client.get("/api/system/settings")
-        settings = resp.json()
+        settings = self.target.client.get_settings()
         general = settings.get("general", {})
         enabled = general.get("enabled_providers")
         if not enabled:
@@ -32,11 +33,8 @@ class SetProviders(Patch):
         return all(p in enabled for p in _DEFAULT_PROVIDERS)
 
     def apply(self) -> None:
-        self.target.client.post(
-            "/api/system/settings",
-            data={
-                "settings-general-enabled_providers": json.dumps(
-                    _DEFAULT_PROVIDERS
-                ),
-            },
+        self.target.client.update_settings(
+            {
+                "settings-general-enabled_providers": json.dumps(_DEFAULT_PROVIDERS),
+            }
         )

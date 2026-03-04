@@ -17,20 +17,19 @@ class SetCategories(Patch):
     target_class = QBittorrentService
     mandatory = True
 
+    target: QBittorrentService
+
     _categories = [
         {"name": "movies", "save_path": "/data/torrents/movies/"},
         {"name": "tv", "save_path": "/data/torrents/tv/"},
     ]
 
     def is_applied(self) -> bool:
-        existing = self.target.client.get("/api/v2/torrents/categories").json()
+        existing = self.target.client.get_categories()
         return all(cat["name"] in existing for cat in self._categories)
 
     def apply(self) -> None:
-        existing = self.target.client.get("/api/v2/torrents/categories").json()
+        existing = self.target.client.get_categories()
         for cat in self._categories:
             if cat["name"] not in existing:
-                self.target.client.post(
-                    "/api/v2/torrents/createCategory",
-                    data={"category": cat["name"], "savePath": cat["save_path"]},
-                )
+                self.target.client.create_category(cat["name"], cat["save_path"])

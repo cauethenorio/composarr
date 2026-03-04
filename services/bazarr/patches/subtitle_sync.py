@@ -13,9 +13,10 @@ class SetSubtitleSync(Patch):
     target_class = BazarrService
     mandatory = True
 
+    target: BazarrService
+
     def is_applied(self) -> bool:
-        resp = self.target.client.get("/api/system/settings")
-        settings = resp.json()
+        settings = self.target.client.get_settings()
         subsync = settings.get("subsync", {})
         general = settings.get("general", {})
         return (
@@ -29,15 +30,14 @@ class SetSubtitleSync(Patch):
         )
 
     def apply(self) -> None:
-        self.target.client.post(
-            "/api/system/settings",
-            data={
-                "settings-subsync-use_subsync": "True",
-                "settings-subsync-use_subsync_threshold": "True",
+        self.target.client.update_settings(
+            {
+                "settings-subsync-use_subsync": True,
+                "settings-subsync-use_subsync_threshold": True,
                 "settings-subsync-subsync_threshold": "96",
-                "settings-subsync-use_subsync_movie_threshold": "True",
+                "settings-subsync-use_subsync_movie_threshold": True,
                 "settings-subsync-subsync_movie_threshold": "86",
                 "settings-general-minimum_score": "90",
                 "settings-general-minimum_score_movie": "80",
-            },
+            }
         )

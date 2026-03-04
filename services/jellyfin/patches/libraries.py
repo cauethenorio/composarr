@@ -16,6 +16,8 @@ class BaseLibrary(Patch):
     target_class = JellyfinService
     mandatory = True
 
+    target: JellyfinService
+
     library_name: str
     collection_type: str
     library_path: str
@@ -32,26 +34,19 @@ class BaseLibrary(Patch):
     }
 
     def is_applied(self) -> bool:
-        resp = self.target.client.get("/Library/VirtualFolders")
-        resp.raise_for_status()
-        return any(f["Name"] == self.library_name for f in resp.json())
+        libraries = self.target.client.get_libraries()
+        return any(f["Name"] == self.library_name for f in libraries)
 
     def apply(self) -> None:
         if self.is_applied():
             return
 
-        self.target.client.post(
-            "/Library/VirtualFolders",
-            params={
-                "name": self.library_name,
-                "collectionType": self.collection_type,
-                "refreshLibrary": "false",
-            },
-            json={
-                "LibraryOptions": self.library_options,
-                "PathInfos": [{"Path": self.library_path}],
-            },
-        ).raise_for_status()
+        self.target.client.create_library(
+            self.library_name,
+            self.collection_type,
+            [self.library_path],
+            self.library_options,
+        )
 
 
 class SetMoviesLibrary(BaseLibrary):

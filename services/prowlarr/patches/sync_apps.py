@@ -42,7 +42,19 @@ _SYNC_APPS = [
         impl="Radarr",
         contract="RadarrSettings",
         url="http://radarr:7878",
-        sync_categories=[2000, 2010, 2020, 2030, 2040, 2045, 2050, 2060, 2070, 2080, 2090],
+        sync_categories=[
+            2000,
+            2010,
+            2020,
+            2030,
+            2040,
+            2045,
+            2050,
+            2060,
+            2070,
+            2080,
+            2090,
+        ],
     ),
 ]
 
@@ -53,6 +65,8 @@ class SyncApps(Patch):
     description = "Register Sonarr and Radarr for indexer sync"
     target_class = ProwlarrService
     mandatory = True
+
+    target: ProwlarrService
 
     def __init__(self, *args, sonarr: SonarrService, radarr: RadarrService, **kwargs):
         super().__init__(*args, **kwargs)
@@ -73,8 +87,7 @@ class SyncApps(Patch):
             return None
 
     def _get_existing_impls(self) -> list[str]:
-        resp = self.target.client.get("/api/v1/applications")
-        apps = resp.json() if resp.status_code == 200 else []
+        apps = self.target.client.list_items("applications")
         return [a["implementation"] for a in apps]
 
     def is_applied(self) -> bool:
@@ -99,9 +112,9 @@ class SyncApps(Patch):
                 {"name": "syncCategories", "value": app.sync_categories},
             ] + app.extra_fields
 
-            self.target.client.post(
-                "/api/v1/applications",
-                json={
+            self.target.client.create_item(
+                "applications",
+                {
                     "name": app.name,
                     "syncLevel": "fullSync",
                     "implementation": app.impl,

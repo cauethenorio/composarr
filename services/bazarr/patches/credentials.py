@@ -8,16 +8,17 @@ from ...base import Patch
 from ..service import BazarrService
 
 
-class SetAuth(Patch):
+class SetCredentials(Patch):
     key = "auth"
     name = "Authentication"
     description = "Set admin credentials for web UI"
     target_class = BazarrService
     mandatory = True
 
+    target: BazarrService
+
     def is_applied(self) -> bool:
-        resp = self.target.client.get("/api/system/settings")
-        settings = resp.json()
+        settings = self.target.client.get_settings()
         auth = settings.get("auth", {})
         return auth.get("type") == "form"
 
@@ -25,11 +26,11 @@ class SetAuth(Patch):
         username = self.auth["username"]
         password = self.auth["password"]
         pw_hash = hashlib.md5(password.encode()).hexdigest()
-        self.target.client.post(
-            "/api/system/settings",
-            data={
+
+        self.target.client.update_settings(
+            {
                 "settings-auth-type": "form",
                 "settings-auth-username": username,
                 "settings-auth-password": pw_hash,
-            },
+            }
         )

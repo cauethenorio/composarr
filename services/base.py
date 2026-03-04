@@ -93,6 +93,13 @@ class ComposarrPrompt(ABC):
     ) -> dict[str, list[str]]: ...
 
 
+class BaseClient(httpx.Client):
+    def __init__(self, port: int, **kwargs):
+        kwargs.setdefault("base_url", f"http://localhost:{port}")
+        super().__init__(**kwargs)
+        self.port = port
+
+
 class BaseService(ABC):
     """Base class for all services in the media stack."""
 
@@ -107,31 +114,17 @@ class BaseService(ABC):
     # Per-service Docker volume mounts for media directories.
     # https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
     media_volumes: list[str] = []
-    api_version: str = "v3"
 
     def __init__(self, env: Env):
         self.env = env
-        self._client: httpx.Client | None = None
-
-    @property
-    def base_url(self) -> str:
-        return f"http://localhost:{self.port}"
-
-    @property
-    def client(self) -> httpx.Client:
-        if self._client is None:
-            self._client = self.create_client()
-        return self._client
+        self.client: BaseClient = self.create_client()
 
     @abstractmethod
-    def create_client(self) -> httpx.Client: ...
-
-    def authenticate(self, client: httpx.Client, auth: dict[str, str]) -> bool:
-        return True
+    def create_client(self) -> BaseClient | None: ...
 
     def is_ready(self) -> bool:
         try:
-            resp = httpx.head(self.base_url, timeout=3)
+            resp = httpx.head(f"http://localhost:{self.port}/api", timeout=3)
             return resp.status_code < 500
         except Exception:
             return False
@@ -146,7 +139,6 @@ class BaseService(ABC):
 
     @classmethod
     def compose_block(cls, host_port: int | None = None) -> str:
-        port = host_port or cls.port
         lines = [
             f"  # {cls.display_name} — {cls.description}",
             f"  # {cls.url}",
@@ -158,32 +150,71 @@ class BaseService(ABC):
         ]
         for vol in cls.media_volumes:
             lines.append(f"      - {vol}")
-        lines.append("    ports:")
-        lines.append(f"      - {port}:{cls.port}")
+        if cls.port:
+            lines.append("    ports:")
+            lines.append(f"      - {host_port or cls.port}:{cls.port}")
         return "\n".join(lines)
+
+
+class ArrClient(BaseClient):
+    """Shared client for *arr services (Sonarr, Radarr, Prowlarr)."""
+
+    def __init__(self, port: int, config_path: Path | None, api_version: str):
+        self.config_path = config_path
+        api_key = self.read_api_key()
+        headers = {"X-Api-Key": api_key} if api_key else {}
+        super().__init__(port=port, headers=headers)
+        self.api_version = api_version
+
+    def read_api_key(self) -> str | None:
+        if self.config_path.exists():
+            try:
+                tree = ET.parse(self.config_path)
+                key_el = tree.find("ApiKey")
+                if key_el is not None and key_el.text:
+                    return key_el.text
+            except ET.ParseError:
+                pass
+        return None
+
+    def _api(self, path: str) -> str:
+        return f"/api/{self.api_version}/{path}"
+
+    def get_config(self, section: str) -> dict:
+        resp = self.get(self._api(f"config/{section}"))
+        resp.raise_for_status()
+        return resp.json()
+
+    def update_config(self, section: str, updates: dict) -> None:
+        config = self.get_config(section)
+        config.update(updates)
+        self.put(
+            self._api(f"config/{section}/{config['id']}"), json=config
+        ).raise_for_status()
+
+    def list_items(self, endpoint: str) -> list:
+        resp = self.get(self._api(endpoint))
+        resp.raise_for_status()
+        return resp.json()
+
+    def create_item(self, endpoint: str, payload: dict) -> httpx.Response:
+        resp = self.post(self._api(endpoint), json=payload)
+        resp.raise_for_status()
+        return resp
 
 
 class BaseArrService(BaseService):
     """Base for *arr services that use API key auth from config.xml."""
 
-    def create_client(self) -> httpx.Client:
-        api_key = self.read_api_key()
-        headers = {"X-Api-Key": api_key} if api_key else {}
-        return httpx.Client(base_url=self.base_url, headers=headers)
+    api_version: str = "v3"
+    client: ArrClient
 
-    def read_api_key(self) -> str | None:
-        config_path = self.env.config_dir / self.name / "config.xml"
-        for _ in range(10):
-            if config_path.exists():
-                try:
-                    tree = ET.parse(config_path)
-                    key_el = tree.find("ApiKey")
-                    if key_el is not None and key_el.text:
-                        return key_el.text
-                except ET.ParseError:
-                    pass
-            time.sleep(2)
-        return None
+    def create_client(self) -> ArrClient:
+        return ArrClient(
+            self.port,
+            config_path=(self.env.config_dir / self.name / "config.xml"),
+            api_version=self.api_version,
+        )
 
 
 @dataclass

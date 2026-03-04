@@ -70,14 +70,6 @@ class Composarr:
 
         active_services = instantiate_services(env, self.registry, all_needed)
 
-        # Authenticate and wait for API-driven services
-        auth = config["auth"]
-        for svc in active_services.values():
-            if svc.port == 0:
-                continue
-            client = svc.client
-            svc.authenticate(client, auth)
-
         ui.print_phase("Applying patches")
 
         for svc in active_services.values():

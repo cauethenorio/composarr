@@ -20,8 +20,8 @@ class SetRootFolders(Patch):
     target: SonarrService
 
     def is_applied(self) -> bool:
-        folders = self.target.client.get("/api/v3/rootfolder").json()
-        return any([f for f in folders if f["path"] == self.target.root_folder])
+        folders = self.target.client.list_items("rootfolder")
+        return any(f["path"] == self.target.root_folder for f in folders)
 
     def apply(self) -> None:
         if self.is_applied():
@@ -29,6 +29,6 @@ class SetRootFolders(Patch):
 
         (self.env.media_dir / "media/tv").mkdir(parents=True, exist_ok=True)
 
-        self.target.client.post(
-            "/api/v3/rootfolder", json={"path": self.target.root_folder}
+        self.target.client.create_item(
+            "rootfolder", {"path": self.target.root_folder}
         ).raise_for_status()

@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import httpx
-
 from ..base import BaseService
+from .client import QBittorrentClient
 
 
 class QBittorrentService(BaseService):
@@ -19,19 +18,7 @@ class QBittorrentService(BaseService):
     # https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
     media_volumes = ["${MEDIA_DIR}/torrents:/data/torrents"]
 
-    def create_client(self) -> httpx.Client:
-        """qBittorrent uses cookie auth — return bare client."""
-        return httpx.Client(base_url=self.base_url)
+    client: QBittorrentClient
 
-    def authenticate(self, client: httpx.Client, auth: dict[str, str]) -> bool:
-        """Cookie auth — POST login and let httpx store the session cookie."""
-        username = auth.get("username", "admin")
-        password = auth.get("password", "")
-        try:
-            resp = client.post(
-                "/api/v2/auth/login",
-                data={"username": username, "password": password},
-            )
-            return resp.text.strip() == "Ok."
-        except Exception:
-            return False
+    def create_client(self) -> QBittorrentClient:
+        return QBittorrentClient(port=self.port)

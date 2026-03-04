@@ -13,41 +13,15 @@ class SetCredentials(Patch):
     target_class = JellyfinService
     mandatory = True
 
+    target: JellyfinService
+
     def is_applied(self) -> bool:
-        resp = self.target.client.post(
-            "/Users/AuthenticateByName",
-            json={
-                "Username": self.auth["username"],
-                "Pw": self.auth["password"],
-            },
+        token = self.target.client.login(
+            self.auth["username"],
+            self.auth["password"],
         )
-        return resp.status_code == 200
+        return token is not None
 
     def apply(self) -> None:
-        self.target.client.post(
-            "/Startup/Configuration",
-            json={
-                "UICulture": "en-US",
-                "MetadataCountryCode": "US",
-                "PreferredMetadataLanguage": "en",
-            },
-        ).raise_for_status()
-        # GET initializes the user manager and creates the default user in the
-        # database. Without this, POST crashes with 500 because the server's
-        # _userManager.Users.First() finds no users.
-        self.target.client.get("/Startup/User")
-        self.target.client.post(
-            "/Startup/User",
-            json={
-                "Name": self.auth["username"],
-                "Password": self.auth["password"],
-            },
-        ).raise_for_status()
-        self.target.client.post(
-            "/Startup/RemoteAccess",
-            json={
-                "EnableRemoteAccess": True,
-                "EnableAutomaticPortMapping": False,
-            },
-        ).raise_for_status()
-        self.target.client.post("/Startup/Complete").raise_for_status()
+        self.target.client.run_wizard(self.auth["username"], self.auth["password"])
+        self.target.client.login(self.auth["username"], self.auth["password"])

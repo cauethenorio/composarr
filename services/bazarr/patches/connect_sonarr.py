@@ -14,30 +14,27 @@ class ConnectSonarr(Patch):
     target_class = BazarrService
     mandatory = True
 
+    target: BazarrService
+
     def __init__(self, *args, sonarr: SonarrService, **kwargs):
         super().__init__(*args, **kwargs)
         self.sonarr = sonarr
 
     def is_applied(self) -> bool:
-        resp = self.target.client.get("/api/system/settings")
-        settings = resp.json()
+        settings = self.target.client.get_settings()
         general = settings.get("general", {})
         return general.get("use_sonarr") is True
 
     def apply(self) -> None:
-        api_key = self._read_sonarr_api_key()
-        self.target.client.post(
-            "/api/system/settings",
-            data={
-                "settings-general-use_sonarr": "True",
+        api_key = self.sonarr.client.read_api_key()
+        self.target.client.update_settings(
+            {
+                "settings-general-use_sonarr": True,
                 "settings-sonarr-ip": "sonarr",
-                "settings-sonarr-port": "8989",
+                "settings-sonarr-port": self.sonarr.port,
                 "settings-sonarr-base_url": "/",
-                "settings-sonarr-ssl": "False",
-                "settings-sonarr-apikey": api_key or "",
+                "settings-sonarr-ssl": False,
+                "settings-sonarr-apikey": api_key,
                 "settings-sonarr-full_update": "Daily",
-            },
+            }
         )
-
-    def _read_sonarr_api_key(self) -> str | None:
-        return self.sonarr.read_api_key()

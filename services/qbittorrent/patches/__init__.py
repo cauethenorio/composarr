@@ -1,4 +1,4 @@
-from .auth import SetAuth
+from .credentials import SetCredentials
 from .bittorrent_prefs import SetBitTorrentPrefs
 from .categories import SetCategories
 from .connection_prefs import SetConnectionPrefs
@@ -7,7 +7,7 @@ from .save_path import SetSavePath
 from .speed_prefs import SetSpeedPrefs
 
 ALL_PATCHES = [
-    SetAuth,
+    SetCredentials,
     SetSavePath,
     SetCategories,
     SetDownloadPrefs,

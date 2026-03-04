@@ -13,21 +13,23 @@ class SetDownloadClient(Patch):
     description = "Connect qBittorrent as download client"
     target_class = SonarrService
 
+    target: SonarrService
+
     def __init__(self, *args, qbittorrent: QBittorrentService, **kwargs):
         super().__init__(*args, **kwargs)
         self.qbittorrent = qbittorrent
 
     def is_applied(self) -> bool:
-        existing = self.target.client.get("/api/v3/downloadclient").json()
+        existing = self.target.client.list_items("downloadclient")
         return any(c.get("implementation") == "QBittorrent" for c in existing)
 
     def apply(self) -> None:
         if self.is_applied():
             return
 
-        self.target.client.post(
-            "/api/v3/downloadclient",
-            json={
+        self.target.client.create_item(
+            "downloadclient",
+            {
                 "enable": True,
                 "protocol": "torrent",
                 "priority": 1,
@@ -38,7 +40,7 @@ class SetDownloadClient(Patch):
                 "configContract": "QBittorrentSettings",
                 "fields": [
                     {"name": "host", "value": "qbittorrent"},
-                    {"name": "port", "value": 8080},
+                    {"name": "port", "value": self.qbittorrent.port},
                     {"name": "useSsl", "value": False},
                     {"name": "urlBase", "value": ""},
                     {"name": "username", "value": self.auth["username"]},

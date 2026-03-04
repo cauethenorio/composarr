@@ -13,6 +13,8 @@ class SetMediaManagement(Patch):
     target_class = RadarrService
     mandatory = True
 
+    target: RadarrService
+
     _desired_config = {
         "copyUsingHardlinks": True,
         "importExtraFiles": True,
@@ -20,12 +22,8 @@ class SetMediaManagement(Patch):
     }
 
     def is_applied(self) -> bool:
-        config = self.target.client.get("/api/v3/config/mediamanagement").json()
+        config = self.target.client.get_config("mediamanagement")
         return all(config.get(k) == v for k, v in self._desired_config.items())
 
     def apply(self) -> None:
-        config = self.target.client.get("/api/v3/config/mediamanagement").json()
-        config.update(self._desired_config)
-        self.target.client.put(
-            f"/api/v3/config/mediamanagement/{config['id']}", json=config
-        )
+        self.target.client.update_config("mediamanagement", self._desired_config)

@@ -13,11 +13,13 @@ from services.base import BaseService, ComposarrPrompt, Env, ServiceEntry
 
 def _abort_guard(func):
     """Decorator to convert KeyboardInterrupt to SystemExit('Aborted.')."""
+
     def wrapper(*args, **kwargs):
         try:
             return func(*args, **kwargs)
         except KeyboardInterrupt:
             raise SystemExit("Aborted.")
+
     return wrapper
 
 
@@ -33,7 +35,9 @@ class BeaupyPrompt(ComposarrPrompt):
             if entry.required:
                 required.append(entry.service)
                 svc = entry.service
-                ui.console.print(f"  [green]\u2713[/green] {svc.display_name} \u2014 {svc.description} [dim](required)[/dim]")
+                ui.console.print(
+                    f"  [green]\u2713[/green] {svc.display_name} \u2014 {svc.description} [dim](required)[/dim]"
+                )
             else:
                 optional_entries.append(entry)
 
@@ -48,10 +52,7 @@ class BeaupyPrompt(ComposarrPrompt):
         ticked = list(range(len(options)))
 
         selected_indices = beaupy.select_multiple(
-            options,
-            tick_character="\u2713",
-            ticked_indices=ticked,
-            return_indices=True,
+            options, ticked_indices=ticked, return_indices=True
         )
 
         if selected_indices is None:
@@ -65,11 +66,17 @@ class BeaupyPrompt(ComposarrPrompt):
         puid, pgid = detect_ids()
         tz = detect_timezone()
 
-        media_dir = beaupy.prompt("Media directory (host path to your media library):", initial_value="/mnt/data")
+        media_dir = beaupy.prompt(
+            "Media directory (host path to your media library):",
+            initial_value="/mnt/data",
+        )
         if media_dir is None:
             raise SystemExit("Aborted.")
 
-        config_dir = beaupy.prompt("Config directory (host path for service configs):", initial_value="./config")
+        config_dir = beaupy.prompt(
+            "Config directory (host path for service configs):",
+            initial_value="./config",
+        )
         if config_dir is None:
             raise SystemExit("Aborted.")
 
@@ -77,11 +84,17 @@ class BeaupyPrompt(ComposarrPrompt):
         if puid is None:
             raise SystemExit("Aborted.")
 
-        pgid = beaupy.prompt("PGID (group ID for file permissions):", initial_value=pgid)
+        pgid = beaupy.prompt(
+            "PGID (group ID for file permissions):", initial_value=pgid
+        )
         if pgid is None:
             raise SystemExit("Aborted.")
 
-        selected_tz = beaupy.select(TIMEZONES, preprocessor=lambda val: val, cursor_index=TIMEZONES.index(tz) if tz in TIMEZONES else 0)
+        selected_tz = beaupy.select(
+            TIMEZONES,
+            preprocessor=lambda val: val,
+            cursor_index=TIMEZONES.index(tz) if tz in TIMEZONES else 0,
+        )
         if selected_tz is None:
             raise SystemExit("Aborted.")
 
@@ -96,11 +109,15 @@ class BeaupyPrompt(ComposarrPrompt):
 
     @_abort_guard
     def collect_auth(self) -> dict[str, str]:
-        username = beaupy.prompt("Admin username (shared across all services):", initial_value="admin")
+        username = beaupy.prompt(
+            "Admin username (shared across all services):", initial_value="admin"
+        )
         if username is None:
             raise SystemExit("Aborted.")
 
-        password = beaupy.prompt("Admin password (shared across all services):", secure=True)
+        password = beaupy.prompt(
+            "Admin password (shared across all services):", secure=True
+        )
         if password is None:
             raise SystemExit("Aborted.")
 
@@ -144,7 +161,9 @@ class BeaupyPrompt(ComposarrPrompt):
             for patch_cls, mandatory in eligible:
                 if mandatory:
                     mandatory_keys.append(patch_cls.key)
-                    ui.console.print(f"    [green]\u2713[/green] {patch_cls.name} \u2014 {patch_cls.description} [dim](required)[/dim]")
+                    ui.console.print(
+                        f"    [green]\u2713[/green] {patch_cls.name} \u2014 {patch_cls.description} [dim](required)[/dim]"
+                    )
                 else:
                     optional_patches.append(patch_cls)
 
@@ -152,10 +171,7 @@ class BeaupyPrompt(ComposarrPrompt):
                 selections[entry.service.name] = mandatory_keys
                 continue
 
-            options = [
-                f"{p.name} \u2014 {p.description}"
-                for p in optional_patches
-            ]
+            options = [f"{p.name} \u2014 {p.description}" for p in optional_patches]
             ticked = list(range(len(options)))
 
             selected_indices = beaupy.select_multiple(

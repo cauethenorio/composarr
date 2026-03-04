@@ -37,7 +37,7 @@ class SyncSonarr(Patch):
         return sonarr.get("api_key", "").lower() not in ("", "put your api key here")
 
     def apply(self) -> None:
-        api_key = self.sonarr.read_api_key()
+        api_key = self.sonarr.client.read_api_key()
         if not api_key:
             return
 
@@ -99,7 +99,7 @@ class SyncRadarr(Patch):
         return radarr.get("api_key", "").lower() not in ("", "put your api key here")
 
     def apply(self) -> None:
-        api_key = self.radarr.read_api_key()
+        api_key = self.radarr.client.read_api_key()
         if not api_key:
             return
 

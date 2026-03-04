@@ -2,20 +2,16 @@
 
 from __future__ import annotations
 
-import httpx
-
 from ..base import BaseService
-
-_MEDIA_BROWSER_AUTH = (
-    'MediaBrowser Client="composarr", Device="server", '
-    'DeviceId="composarr-setup", Version="1.0"'
-)
+from .client import JellyfinClient
 
 
 class JellyfinService(BaseService):
     name = "jellyfin"
     display_name = "Jellyfin"
-    description = "Watch your movies and shows from any device — like a personal Netflix"
+    description = (
+        "Watch your movies and shows from any device — like a personal Netflix"
+    )
     image = "lscr.io/linuxserver/jellyfin:10.11.6"
     port = 8096
     url = "https://jellyfin.org"
@@ -24,66 +20,8 @@ class JellyfinService(BaseService):
     # https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
     media_volumes = ["${MEDIA_DIR}/media:/data/media"]
 
-    def create_client(self) -> httpx.Client:
-        return httpx.Client(
-            base_url=self.base_url,
-            headers={"Authorization": _MEDIA_BROWSER_AUTH},
-        )
+    # help patches to properly
+    client: JellyfinClient
 
-    def authenticate(self, client: httpx.Client, auth: dict[str, str]) -> bool:
-        """Complete startup wizard if needed, then authenticate for API token."""
-        username = auth.get("username", "admin")
-        password = auth.get("password", "")
-
-        token = self._try_login(client, username, password)
-        if token:
-            client.headers["X-MediaBrowser-Token"] = token
-            return True
-
-        # Run startup wizard
-        self._run_wizard(client, username, password)
-
-        token = self._try_login(client, username, password)
-        if token:
-            client.headers["X-MediaBrowser-Token"] = token
-            return True
-
-        return False
-
-    def _run_wizard(
-        self, client: httpx.Client, username: str, password: str
-    ) -> None:
-        client.post(
-            "/Startup/Configuration",
-            json={
-                "UICulture": "en-US",
-                "MetadataCountryCode": "US",
-                "PreferredMetadataLanguage": "en",
-            },
-        )
-        client.post(
-            "/Startup/User",
-            json={"Name": username, "Password": password},
-        )
-        client.post(
-            "/Startup/RemoteAccess",
-            json={
-                "EnableRemoteAccess": True,
-                "EnableAutomaticPortMapping": False,
-            },
-        )
-        client.post("/Startup/Complete")
-
-    def _try_login(
-        self, client: httpx.Client, username: str, password: str
-    ) -> str | None:
-        try:
-            resp = client.post(
-                "/Users/AuthenticateByName",
-                json={"Username": username, "Pw": password},
-            )
-            if resp.status_code == 200:
-                return resp.json().get("AccessToken")
-        except Exception:
-            pass
-        return None
+    def create_client(self) -> JellyfinClient:
+        return JellyfinClient(port=self.port)
