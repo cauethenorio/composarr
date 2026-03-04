@@ -7,7 +7,7 @@ import json
 from ...base import Patch
 from ..service import BazarrService
 
-DEFAULT_LANGUAGE_CODES = ["eng"]
+DEFAULT_LANGUAGE_CODES = ["en", "pb"]
 
 
 class SetLanguages(Patch):
@@ -27,6 +27,11 @@ class SetLanguages(Patch):
         )
 
     def apply(self) -> None:
+        # first enable languages
+        self.target.client.update_settings(
+            {"languages-enabled": DEFAULT_LANGUAGE_CODES}
+        )
+
         # Create a default language profile
         items = [
             {
@@ -35,6 +40,7 @@ class SetLanguages(Patch):
                 "hi": False,
                 "forced": False,
                 "audio_exclude": False,
+                "audio_only_include": False,
             }
             for i, code in enumerate(DEFAULT_LANGUAGE_CODES)
         ]
