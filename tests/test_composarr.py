@@ -23,7 +23,7 @@ class FakeService(BaseService):
 class FakePatch(Patch):
     key = "fake_patch"
     name = "Fake"
-    target = FakeService
+    target_class = FakeService
     mandatory = True
     _applied = False
 

@@ -19,12 +19,15 @@ def _build_patch(
     auth: dict[str, str],
 ) -> Patch:
     """Instantiate a patch, auto-injecting typed service dependencies."""
-    target_instance = active_services[patch_cls.target.name]
+    target_instance = active_services[patch_cls.target_class.name]
 
     # Inspect __init__ for typed service deps
     import typing
 
-    hints = typing.get_type_hints(patch_cls.__init__)
+    try:
+        hints = typing.get_type_hints(patch_cls.__init__)
+    except NameError:
+        hints = {}
     sig = inspect.signature(patch_cls.__init__)
     deps: dict[str, BaseService] = {}
     for param_name, param in sig.parameters.items():
@@ -73,7 +76,7 @@ class PatchService:
                 p
                 for entry in registry
                 for p in entry.patches
-                if p.target.name == svc_name
+                if p.target_class.name == svc_name
             ]
             for patch_cls in all_for_svc:
                 if patch_cls.key in patch_keys:

@@ -30,7 +30,7 @@ class StubDep(BaseService):
 
 
 class SimplePatch(Patch):
-    target = StubService
+    target_class = StubService
     key = "simple"
     name = "Simple"
 
@@ -42,7 +42,7 @@ class SimplePatch(Patch):
 
 
 class DepPatch(Patch):
-    target = StubService
+    target_class = StubService
     key = "dep_patch"
     name = "Dep Patch"
 
@@ -74,7 +74,7 @@ def test_env_fields():
 
 
 def test_patch_target_is_service_class():
-    assert SimplePatch.target is StubService
+    assert SimplePatch.target_class is StubService
 
 
 def test_patch_dependencies_empty():
@@ -85,11 +85,11 @@ def test_patch_dependencies_from_init():
     assert DepPatch.dependencies() == {StubDep}
 
 
-def test_patch_client_from_target(tmp_path):
+def test_patch_target_from_init(tmp_path):
     env = Env(
         config_dir=tmp_path, media_dir=tmp_path,
         output_dir=tmp_path, puid="1000", pgid="1000", tz="UTC",
     )
     svc = StubService(env)
     patch = SimplePatch(target=svc, env=env, auth={})
-    assert patch.client is svc.client
+    assert patch.target is svc

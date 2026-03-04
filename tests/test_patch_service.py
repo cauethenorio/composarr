@@ -34,7 +34,7 @@ class FakePatch(Patch):
     key = "fake_patch"
     name = "Fake Patch"
     description = "A fake patch"
-    target = FakeService
+    target_class = FakeService
     mandatory = False
 
     def is_applied(self):
@@ -48,7 +48,7 @@ class FakeMandatory(Patch):
     key = "fake_mandatory"
     name = "Fake Mandatory"
     description = "Mandatory"
-    target = FakeService
+    target_class = FakeService
     mandatory = True
 
     def is_applied(self):
@@ -62,7 +62,7 @@ class FakeDepPatch(Patch):
     key = "fake_dep_patch"
     name = "Fake Dep Patch"
     description = "Patch with dependency"
-    target = FakeService
+    target_class = FakeService
 
     def __init__(self, *args, fakedep: FakeDepService, **kwargs):
         super().__init__(*args, **kwargs)
@@ -127,7 +127,7 @@ def test_load_injects_target(tmp_path):
     active = {"fake": svc}
     patches = ps.load(env, FAKE_REGISTRY, active)
     assert len(patches) == 1
-    assert patches[0]._target is svc
+    assert patches[0].target is svc
 
 
 def test_load_injects_dependencies(tmp_path):

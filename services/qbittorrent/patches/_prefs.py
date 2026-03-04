@@ -14,16 +14,16 @@ class QbtPrefsPatch(Patch):
     Subclasses set ``_prefs`` to the dict of preferences to enforce.
     """
 
-    target = QBittorrentService
+    target_class = QBittorrentService
     mandatory = True
     _prefs: dict
 
     def is_applied(self) -> bool:
-        current = self.client.get("/api/v2/app/preferences").json()
+        current = self.target.client.get("/api/v2/app/preferences").json()
         return all(current.get(k) == v for k, v in self._prefs.items())
 
     def apply(self) -> None:
-        self.client.post(
+        self.target.client.post(
             "/api/v2/app/setPreferences",
             data={"json": json.dumps(self._prefs)},
         )
@@ -35,21 +35,21 @@ class QbtPrefPatch(Patch):
     Subclasses set ``_remote_key``, ``_value``, and optionally ``_extra_prefs``.
     """
 
-    target = QBittorrentService
+    target_class = QBittorrentService
     mandatory = True
     _remote_key: str
     _value: str
     _extra_prefs: dict = {}
 
     def is_applied(self) -> bool:
-        prefs = self.client.get("/api/v2/app/preferences").json()
+        prefs = self.target.client.get("/api/v2/app/preferences").json()
         if prefs.get(self._remote_key) != self._value:
             return False
         return all(prefs.get(k) == v for k, v in self._extra_prefs.items())
 
     def apply(self) -> None:
         payload = {self._remote_key: self._value, **self._extra_prefs}
-        self.client.post(
+        self.target.client.post(
             "/api/v2/app/setPreferences",
             data={"json": json.dumps(payload)},
         )

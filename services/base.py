@@ -32,23 +32,13 @@ class Patch(ABC):
     key: str  # "auth", "download_client"
     name: str  # "Download Client"
     description: str = ""  # Shown in patch selection
-    target: type[BaseService]  # SonarrService, not "sonarr"
+    target_class: type[BaseService]  # SonarrService, not "sonarr"
     mandatory: bool = False  # Always applied, shown but not togglable
 
-    def __init__(
-        self,
-        target: BaseService,
-        env: Env,
-        auth: dict[str, str],
-    ):
-        self._target = target
+    def __init__(self, target: BaseService, env: Env, auth: dict[str, str]):
+        self.target = target
         self.env = env
         self.auth = auth
-
-    @property
-    def client(self) -> httpx.Client:
-        """Convenience: target service's HTTP client."""
-        return self._target.client
 
     @classmethod
     def dependencies(cls) -> set[type[BaseService]]:
@@ -56,7 +46,10 @@ class Patch(ABC):
         import inspect
         import typing
 
-        hints = typing.get_type_hints(cls.__init__)
+        try:
+            hints = typing.get_type_hints(cls.__init__)
+        except NameError:
+            hints = {}
         sig = inspect.signature(cls.__init__)
         deps: set[type[BaseService]] = set()
         for param_name, param in sig.parameters.items():
