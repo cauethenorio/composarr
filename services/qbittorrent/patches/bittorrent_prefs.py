@@ -11,7 +11,7 @@ from ._prefs import QbtPrefsPatch
 class SetBitTorrentPrefs(QbtPrefsPatch):
     key = "bittorrent_prefs"
     name = "BitTorrent Preferences"
-    description = "Encryption, anonymous mode, tracker and seeding settings"
+    description = "Enable encryption, anonymous mode, and seeding limits"
     _prefs = {
         "encryption": 0,
         "anonymous_mode": False,

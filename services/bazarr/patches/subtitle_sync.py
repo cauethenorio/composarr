@@ -9,12 +9,12 @@ from ..service import BazarrService
 class SetSubtitleSync(Patch):
     key = "subtitle_sync"
     name = "Subtitle Sync"
-    description = "Auto-sync subtitles with TRaSH-recommended thresholds"
-    target = BazarrService
+    description = "Enable subtitle auto-sync with TRaSH thresholds"
+    target_class = BazarrService
     mandatory = True
 
     def is_applied(self) -> bool:
-        resp = self.client.get("/api/system/settings")
+        resp = self.target.client.get("/api/system/settings")
         settings = resp.json()
         subsync = settings.get("subsync", {})
         general = settings.get("general", {})
@@ -29,7 +29,7 @@ class SetSubtitleSync(Patch):
         )
 
     def apply(self) -> None:
-        self.client.post(
+        self.target.client.post(
             "/api/system/settings",
             data={
                 "settings-subsync-use_subsync": "True",

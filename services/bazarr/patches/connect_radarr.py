@@ -10,8 +10,8 @@ from ..service import BazarrService
 class ConnectRadarr(Patch):
     key = "connect_radarr"
     name = "Radarr Connection"
-    description = "Wire Bazarr to Radarr for movie subtitles"
-    target = BazarrService
+    description = "Connect to Radarr for movie subtitles"
+    target_class = BazarrService
     mandatory = True
 
     def __init__(self, *args, radarr: RadarrService, **kwargs):
@@ -19,14 +19,14 @@ class ConnectRadarr(Patch):
         self.radarr = radarr
 
     def is_applied(self) -> bool:
-        resp = self.client.get("/api/system/settings")
+        resp = self.target.client.get("/api/system/settings")
         settings = resp.json()
         general = settings.get("general", {})
         return general.get("use_radarr") is True
 
     def apply(self) -> None:
         api_key = self._read_radarr_api_key()
-        self.client.post(
+        self.target.client.post(
             "/api/system/settings",
             data={
                 "settings-general-use_radarr": "True",

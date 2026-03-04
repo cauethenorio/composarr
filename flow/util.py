@@ -10,7 +10,8 @@ from pathlib import Path
 import yaml
 from dotenv import dotenv_values, set_key
 
-from services.base import Env, ServiceEntry
+import ui
+from services.base import BaseService, Env, ServiceEntry
 
 
 def load_env(output_dir: Path) -> dict[str, str]:
@@ -62,27 +63,27 @@ def ensure_running(output_dir: Path) -> bool:
             capture_output=True, text=True, cwd=str(output_dir),
         )
         if ps.stdout.strip():
-            print("Containers are running.")
+            ui.print_docker_status(running=True)
             return True
     except FileNotFoundError:
-        print("ERROR: docker compose not found.")
+        ui.print_docker_not_found()
         return False
 
-    print("Containers not running. Starting with docker compose up -d ...")
+    ui.print_docker_status(running=False)
     result = subprocess.run(
         ["docker", "compose", "up", "-d"],
         capture_output=True, text=True, cwd=str(output_dir),
     )
     if result.stdout:
-        print(result.stdout.strip())
+        ui.print_docker_output(result.stdout)
     if result.stderr:
-        print(result.stderr.strip())
+        ui.print_docker_error(result.stderr)
     return result.returncode == 0
 
 
 def instantiate_services(
     env: Env, registry: list[ServiceEntry], names: set[str] | None = None,
-) -> dict[str, object]:
+) -> dict[str, BaseService]:
     """Create service instances from registry. If names given, filter to those."""
     result = {}
     for entry in registry:

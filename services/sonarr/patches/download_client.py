@@ -10,21 +10,22 @@ from ..service import SonarrService
 class SetDownloadClient(Patch):
     key = "download_client"
     name = "qBittorrent"
-    description = "Connects qBittorrent as download client"
-    target = SonarrService
+    description = "Connect qBittorrent as download client"
+    target_class = SonarrService
 
     def __init__(self, *args, qbittorrent: QBittorrentService, **kwargs):
         super().__init__(*args, **kwargs)
         self.qbittorrent = qbittorrent
 
     def is_applied(self) -> bool:
-        existing = self.client.get("/api/v3/downloadclient").json()
+        existing = self.target.client.get("/api/v3/downloadclient").json()
         return any(c.get("implementation") == "QBittorrent" for c in existing)
 
     def apply(self) -> None:
         if self.is_applied():
             return
-        self.client.post(
+
+        self.target.client.post(
             "/api/v3/downloadclient",
             json={
                 "enable": True,
@@ -52,4 +53,4 @@ class SetDownloadClient(Patch):
                 ],
                 "tags": [],
             },
-        )
+        ).raise_for_status()

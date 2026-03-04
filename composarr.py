@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from itertools import groupby
 from pathlib import Path
 
+import ui
 from flow.compose import ComposeService
 from flow.patches import PatchService
 from flow.util import build_env, ensure_running, instantiate_services
@@ -63,7 +65,7 @@ class Composarr:
         all_needed = {name for name, keys in patch_map.items() if keys}
         for entry in self.registry:
             for patch_cls in entry.patches:
-                if patch_cls.target.name in patch_map:
+                if patch_cls.target_class.name in patch_map:
                     all_needed.update(dep.name for dep in patch_cls.dependencies())
 
         active_services = instantiate_services(env, self.registry, all_needed)
@@ -76,26 +78,44 @@ class Composarr:
             client = svc.client
             svc.authenticate(client, auth)
 
+        ui.print_phase("Applying patches")
+
         for svc in active_services.values():
             if svc.port == 0:
                 continue
-            print(f"Waiting for {svc.display_name}...")
-            if svc.wait_until_ready(timeout=60):
-                print(f"  {svc.display_name} is ready")
-            else:
-                print(f"  WARNING: {svc.display_name} not responding")
+            with ui.service_spinner(svc.display_name):
+                ready = svc.wait_until_ready(timeout=60)
+            if not ready:
+                ui.print_not_ready(svc.display_name)
 
-        # Load and apply patches
+        # Load and apply patches, grouped by service
         patches = self.patcher.load(env, self.registry, active_services)
-        for patch in patches:
-            try:
-                if not patch.is_applied():
-                    patch.apply()
-                    print(f"  [{patch.target.name}] {patch.name}: applied")
-                else:
-                    print(f"  [{patch.target.name}] {patch.name}: already applied")
-            except Exception as e:
-                print(f"  [{patch.target.name}] {patch.name}: ERROR — {e}")
+        applied = skipped = errors = 0
+
+        # Build display name lookup
+        display_names = {e.service.name: e.service.display_name for e in self.registry}
+
+        for svc_name, group in groupby(patches, key=lambda p: p.target_class.name):
+            ui.print_service_header(display_names.get(svc_name, svc_name))
+            for patch in group:
+                try:
+                    # with ui.patch_spinner(patch.description):
+                    already = patch.is_applied()
+                    if not already:
+                        patch.apply()
+
+                    if not already:
+                        ui.print_patch_applied(patch.description)
+                        applied += 1
+                    else:
+                        ui.print_patch_skipped(patch.description)
+                        skipped += 1
+                except Exception as e:
+                    e_first_line = str(e).split("\n")[0]
+                    ui.print_patch_error(patch.description, e_first_line)
+                    errors += 1
+
+        ui.print_summary(applied, skipped, errors)
 
     def run(self):
         """Main flow: compose → select → apply."""
@@ -104,5 +124,3 @@ class Composarr:
         if not self.patcher.exists():
             self.run_select()
         self.run_apply()
-
-

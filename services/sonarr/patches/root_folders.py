@@ -8,24 +8,27 @@ from __future__ import annotations
 from ...base import Patch
 from ..service import SonarrService
 
-DEFAULT_ROOT_FOLDERS = ["/data/media/tv"]
-
 
 class SetRootFolders(Patch):
     key = "root_folders"
     name = "Root Folders"
-    description = "Paths where TV shows are stored"
-    target = SonarrService
+    description = "Add root folder for TV shows"
+    target_class = SonarrService
     mandatory = True
 
+    # auto-injected by caller
+    target: SonarrService
+
     def is_applied(self) -> bool:
-        folders = self.client.get("/api/v3/rootfolder").json()
-        existing_paths = {f["path"] for f in folders} if folders else set()
-        return all(p in existing_paths for p in DEFAULT_ROOT_FOLDERS)
+        folders = self.target.client.get("/api/v3/rootfolder").json()
+        return any([f for f in folders if f["path"] == self.target.root_folder])
 
     def apply(self) -> None:
-        existing = self.client.get("/api/v3/rootfolder").json()
-        existing_paths = {f["path"] for f in existing} if existing else set()
-        for path in DEFAULT_ROOT_FOLDERS:
-            if path not in existing_paths:
-                self.client.post("/api/v3/rootfolder", json={"path": path})
+        if self.is_applied():
+            return
+
+        (self.env.media_dir / "media/tv").mkdir(parents=True, exist_ok=True)
+
+        self.target.client.post(
+            "/api/v3/rootfolder", json={"path": self.target.root_folder}
+        ).raise_for_status()

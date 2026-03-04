@@ -17,8 +17,8 @@ def _configs_dir(env):
 class SyncSonarr(Patch):
     key = "sync_sonarr"
     name = "Sync Sonarr"
-    description = "TRaSH quality profiles and custom formats for Sonarr"
-    target = RecyclarrService
+    description = "Sync TRaSH quality profiles to Sonarr"
+    target_class = RecyclarrService
     mandatory = True
 
     def __init__(self, *args, sonarr: SonarrService, **kwargs):
@@ -79,8 +79,8 @@ class SyncSonarr(Patch):
 class SyncRadarr(Patch):
     key = "sync_radarr"
     name = "Sync Radarr"
-    description = "TRaSH quality profiles and custom formats for Radarr"
-    target = RecyclarrService
+    description = "Sync TRaSH quality profiles to Radarr"
+    target_class = RecyclarrService
     mandatory = True
 
     def __init__(self, *args, radarr: RadarrService, **kwargs):

@@ -11,5 +11,5 @@ from ._prefs import QbtPrefsPatch
 class SetDownloadPrefs(QbtPrefsPatch):
     key = "download_prefs"
     name = "Download Preferences"
-    description = "Automatic torrent management and content layout"
+    description = "Enable automatic torrent management"
     _prefs = {"auto_tmm_enabled": True, "torrent_content_layout": "Original"}

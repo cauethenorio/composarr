@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ... import jellyfin
 from ...base import Patch
 from ...jellyfin.service import JellyfinService
 from ..service import SonarrService
@@ -10,15 +11,15 @@ from ..service import SonarrService
 class SetJellyfinNotification(Patch):
     key = "jellyfin_notification"
     name = "Jellyfin Notification"
-    description = "Notifies Jellyfin to scan library on import/rename"
-    target = SonarrService
+    description = "Notify Jellyfin on import and rename"
+    target_class = SonarrService
 
     def __init__(self, *args, jellyfin: JellyfinService, **kwargs):
         super().__init__(*args, **kwargs)
         self.jellyfin = jellyfin
 
     def is_applied(self) -> bool:
-        existing = self.client.get("/api/v3/notification").json()
+        existing = self.target.client.get("/api/v3/notification").json()
         return any(n.get("implementation") == "MediaBrowser" for n in existing)
 
     def apply(self) -> None:
@@ -39,7 +40,7 @@ class SetJellyfinNotification(Patch):
         if not api_key:
             raise RuntimeError("Could not create Jellyfin API key for Sonarr")
 
-        self.client.post(
+        self.target.client.post(
             "/api/v3/notification",
             json={
                 "name": "Jellyfin",
@@ -54,7 +55,7 @@ class SetJellyfinNotification(Patch):
                 "onEpisodeFileDelete": True,
                 "fields": [
                     {"name": "host", "value": "jellyfin"},
-                    {"name": "port", "value": 8096},
+                    {"name": "port", "value": jellyfin.port},
                     {"name": "useSsl", "value": False},
                     {"name": "apiKey", "value": api_key},
                     {"name": "sendNotifications", "value": True},

@@ -2,12 +2,13 @@
 name = "composarr"
 version = "0.1.0"
 description = "Wizard for setting up a media server stack"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "pyyaml>=6.0",
     "httpx>=0.27",
-    "questionary>=2.1.1",
     "python-dotenv>=1.0",
+    "beaupy>=3.9",
+    "rich>=13.0",
 ]
 
 [project.scripts]
@@ -17,11 +18,12 @@ composarr = "main:main"
 dev = [
     "ruff",
     "pytest>=8.0",
+    "pdbp>=1.8.2",
 ]
 
 [tool.hatch.build.targets.wheel]
 packages = ["services", "flow"]
-only-include = ["services", "flow", "composarr.py", "prompts.py", "main.py"]
+only-include = ["services", "flow", "composarr.py", "prompts.py", "ui.py", "main.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -13,8 +13,8 @@ from ..service import QBittorrentService
 class SetCategories(Patch):
     key = "categories"
     name = "Categories"
-    description = "Download categories for arr apps (auto-managed)"
-    target = QBittorrentService
+    description = "Create download categories for arr apps"
+    target_class = QBittorrentService
     mandatory = True
 
     _categories = [
@@ -23,14 +23,14 @@ class SetCategories(Patch):
     ]
 
     def is_applied(self) -> bool:
-        existing = self.client.get("/api/v2/torrents/categories").json()
+        existing = self.target.client.get("/api/v2/torrents/categories").json()
         return all(cat["name"] in existing for cat in self._categories)
 
     def apply(self) -> None:
-        existing = self.client.get("/api/v2/torrents/categories").json()
+        existing = self.target.client.get("/api/v2/torrents/categories").json()
         for cat in self._categories:
             if cat["name"] not in existing:
-                self.client.post(
+                self.target.client.post(
                     "/api/v2/torrents/createCategory",
                     data={"category": cat["name"], "savePath": cat["save_path"]},
                 )

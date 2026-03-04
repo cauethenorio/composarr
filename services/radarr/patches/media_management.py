@@ -9,8 +9,8 @@ from ..service import RadarrService
 class SetMediaManagement(Patch):
     key = "media_management"
     name = "Media Management"
-    description = "Enable hardlinks and import extra files (subtitles, nfo)"
-    target = RadarrService
+    description = "Enable hardlinks and import extra files"
+    target_class = RadarrService
     mandatory = True
 
     _desired_config = {
@@ -20,12 +20,12 @@ class SetMediaManagement(Patch):
     }
 
     def is_applied(self) -> bool:
-        config = self.client.get("/api/v3/config/mediamanagement").json()
+        config = self.target.client.get("/api/v3/config/mediamanagement").json()
         return all(config.get(k) == v for k, v in self._desired_config.items())
 
     def apply(self) -> None:
-        config = self.client.get("/api/v3/config/mediamanagement").json()
+        config = self.target.client.get("/api/v3/config/mediamanagement").json()
         config.update(self._desired_config)
-        self.client.put(
+        self.target.client.put(
             f"/api/v3/config/mediamanagement/{config['id']}", json=config
         )

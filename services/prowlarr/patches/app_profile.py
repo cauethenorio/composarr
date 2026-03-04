@@ -9,21 +9,21 @@ from ..service import ProwlarrService
 class SetAppProfile(Patch):
     key = "app_profile"
     name = "App Profile"
-    description = "Minimum seeders filter for public trackers (rejects fakes)"
-    target = ProwlarrService
+    description = "Set minimum seeders filter for public trackers"
+    target_class = ProwlarrService
     mandatory = True
 
     PROFILE_NAME = "Public Trackers"
     MIN_SEEDERS = 25
 
     def is_applied(self) -> bool:
-        profiles = self.client.get("/api/v1/appprofile").json()
+        profiles = self.target.client.get("/api/v1/appprofile").json()
         return any(p["name"] == self.PROFILE_NAME for p in profiles)
 
     def apply(self) -> None:
         if self.is_applied():
             return
-        self.client.post("/api/v1/appprofile", json={
+        self.target.client.post("/api/v1/appprofile", json={
             "name": self.PROFILE_NAME,
             "enableRss": True,
             "enableInteractiveSearch": True,

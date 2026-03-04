@@ -21,18 +21,18 @@ DEFAULT_INDEXERS = ["eztv", "yts"]
 class SetIndexers(Patch):
     key = "indexers"
     name = "Indexers"
-    description = "Public indexers (torrent sites) to search"
-    target = ProwlarrService
+    description = "Add public indexers to search"
+    target_class = ProwlarrService
 
     def _get_profile_id(self) -> int:
-        profiles = self.client.get("/api/v1/appprofile").json()
+        profiles = self.target.client.get("/api/v1/appprofile").json()
         for p in profiles:
             if p["name"] == SetAppProfile.PROFILE_NAME:
                 return p["id"]
         return 1
 
     def _get_existing_definitions(self) -> list[str]:
-        resp = self.client.get("/api/v1/indexer")
+        resp = self.target.client.get("/api/v1/indexer")
         indexers = resp.json() if resp.status_code == 200 else []
         return [
             field["value"]
@@ -57,7 +57,7 @@ class SetIndexers(Patch):
                 if idx["name"] == definition:
                     display = idx["display_name"]
                     break
-            self.client.post(
+            self.target.client.post(
                 "/api/v1/indexer",
                 json={
                     "name": display,

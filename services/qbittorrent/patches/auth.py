@@ -16,8 +16,8 @@ class SetAuth(Patch):
 
     key = "auth"
     name = "Authentication"
-    description = "Admin credentials for web UI"
-    target = QBittorrentService
+    description = "Set admin credentials for web UI"
+    target_class = QBittorrentService
     mandatory = True
 
     def is_applied(self) -> bool:
@@ -45,16 +45,16 @@ class SetAuth(Patch):
             "web_ui_username": username,
             "web_ui_password": password,
         })
-        self.client.post("/api/v2/app/setPreferences", data={"json": prefs})
+        self.target.client.post("/api/v2/app/setPreferences", data={"json": prefs})
 
         # Re-login with new credentials
-        self.client.cookies.clear()
+        self.target.client.cookies.clear()
         if not self._login(username, password):
             raise RuntimeError("Re-login with new credentials failed")
 
     def _login(self, username: str, password: str) -> bool:
         try:
-            resp = self.client.post(
+            resp = self.target.client.post(
                 "/api/v2/auth/login",
                 data={"username": username, "password": password},
             )

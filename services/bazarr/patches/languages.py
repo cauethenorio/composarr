@@ -13,11 +13,11 @@ DEFAULT_LANGUAGE_CODES = ["eng"]
 class SetLanguages(Patch):
     key = "languages"
     name = "Subtitle Languages"
-    description = "Languages to search subtitles for (English by default)"
-    target = BazarrService
+    description = "Set subtitle languages"
+    target_class = BazarrService
 
     def is_applied(self) -> bool:
-        resp = self.client.get("/api/system/settings")
+        resp = self.target.client.get("/api/system/settings")
         settings = resp.json()
         general = settings.get("general", {})
         return (
@@ -41,13 +41,13 @@ class SetLanguages(Patch):
             "mustNotContain": [],
             "originalFormat": False,
         }])
-        self.client.post(
+        self.target.client.post(
             "/api/system/settings",
             data={"languages-profiles": profile},
         )
 
         # Set profile as default for both series and movies
-        self.client.post(
+        self.target.client.post(
             "/api/system/settings",
             data={
                 "settings-general-serie_default_enabled": "True",

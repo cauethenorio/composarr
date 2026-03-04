@@ -10,8 +10,8 @@ from ..service import BazarrService
 class ConnectSonarr(Patch):
     key = "connect_sonarr"
     name = "Sonarr Connection"
-    description = "Wire Bazarr to Sonarr for TV show subtitles"
-    target = BazarrService
+    description = "Connect to Sonarr for TV show subtitles"
+    target_class = BazarrService
     mandatory = True
 
     def __init__(self, *args, sonarr: SonarrService, **kwargs):
@@ -19,14 +19,14 @@ class ConnectSonarr(Patch):
         self.sonarr = sonarr
 
     def is_applied(self) -> bool:
-        resp = self.client.get("/api/system/settings")
+        resp = self.target.client.get("/api/system/settings")
         settings = resp.json()
         general = settings.get("general", {})
         return general.get("use_sonarr") is True
 
     def apply(self) -> None:
         api_key = self._read_sonarr_api_key()
-        self.client.post(
+        self.target.client.post(
             "/api/system/settings",
             data={
                 "settings-general-use_sonarr": "True",

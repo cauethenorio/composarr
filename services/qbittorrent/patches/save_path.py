@@ -11,6 +11,7 @@ from ._prefs import QbtPrefPatch
 class SetSavePath(QbtPrefPatch):
     key = "save_path"
     name = "Download Path"
-    description = "Default save path for completed downloads"
+    description = "Set default save path for downloads"
+
     _remote_key = "save_path"
-    _value = "/data/torrents/"
+    _value = "/data/torrents"
