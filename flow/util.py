@@ -6,12 +6,16 @@ import os
 import re
 import subprocess
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import yaml
 from dotenv import dotenv_values, set_key
 
 import ui
 from services.base import BaseService, Env, ServiceEntry
+
+if TYPE_CHECKING:
+    from services.base import AuthCreds
 
 
 def load_env(output_dir: Path) -> dict[str, str]:
@@ -34,16 +38,23 @@ def save_env(output_dir: Path, values: dict[str, str]) -> None:
 def build_env(output_dir: Path) -> Env:
     """Build Env from .env file."""
     raw = load_env(output_dir)
-    config_dir = Path(raw.get("CONFIG_DIR", "./config"))
+
+    required = ["CONFIG_DIR", "DATA_DIR", "PUID", "PGID", "TZ"]
+    missing = [k for k in required if k not in raw]
+    if missing:
+        raise ValueError(f".env is missing required keys: {', '.join(missing)}")
+
+    config_dir = Path(raw["CONFIG_DIR"])
     if not config_dir.is_absolute():
         config_dir = output_dir / config_dir
+
     return Env(
         config_dir=config_dir,
-        media_dir=Path(raw.get("MEDIA_DIR", "/mnt/data")),
+        data_dir=Path(raw["DATA_DIR"]),
         output_dir=output_dir,
-        puid=raw.get("PUID", "1000"),
-        pgid=raw.get("PGID", "1000"),
-        tz=raw.get("TZ", "UTC"),
+        puid=raw["PUID"],
+        pgid=raw["PGID"],
+        tz=raw["TZ"],
     )
 
 
@@ -60,7 +71,9 @@ def ensure_running(output_dir: Path) -> bool:
     try:
         ps = subprocess.run(
             ["docker", "compose", "ps", "--status=running", "-q"],
-            capture_output=True, text=True, cwd=str(output_dir),
+            capture_output=True,
+            text=True,
+            cwd=str(output_dir),
         )
         if ps.stdout.strip():
             ui.print_docker_status(running=True)
@@ -72,7 +85,9 @@ def ensure_running(output_dir: Path) -> bool:
     ui.print_docker_status(running=False)
     result = subprocess.run(
         ["docker", "compose", "up", "-d"],
-        capture_output=True, text=True, cwd=str(output_dir),
+        capture_output=True,
+        text=True,
+        cwd=str(output_dir),
     )
     if result.stdout:
         ui.print_docker_output(result.stdout)
@@ -82,14 +97,17 @@ def ensure_running(output_dir: Path) -> bool:
 
 
 def instantiate_services(
-    env: Env, registry: list[ServiceEntry], names: set[str] | None = None,
+    env: Env,
+    registry: list[ServiceEntry],
+    names: set[str] | None = None,
+    auth: AuthCreds | None = None,
 ) -> dict[str, BaseService]:
     """Create service instances from registry. If names given, filter to those."""
     result = {}
     for entry in registry:
         if names and entry.service.name not in names:
             continue
-        svc = entry.service(env)
+        svc = entry.service(env, auth=auth)
         result[entry.service.name] = svc
     return result
 
@@ -99,13 +117,28 @@ def instantiate_services(
 
 TIMEZONES = [
     "UTC",
-    "America/New_York", "America/Chicago", "America/Denver",
-    "America/Los_Angeles", "America/Sao_Paulo",
-    "America/Argentina/Buenos_Aires", "America/Mexico_City",
-    "Europe/London", "Europe/Paris", "Europe/Berlin", "Europe/Madrid",
-    "Europe/Rome", "Europe/Amsterdam", "Europe/Stockholm", "Europe/Lisbon",
-    "Asia/Tokyo", "Asia/Shanghai", "Asia/Kolkata", "Asia/Singapore",
-    "Australia/Sydney", "Australia/Melbourne", "Pacific/Auckland",
+    "America/New_York",
+    "America/Chicago",
+    "America/Denver",
+    "America/Los_Angeles",
+    "America/Sao_Paulo",
+    "America/Argentina/Buenos_Aires",
+    "America/Mexico_City",
+    "Europe/London",
+    "Europe/Paris",
+    "Europe/Berlin",
+    "Europe/Madrid",
+    "Europe/Rome",
+    "Europe/Amsterdam",
+    "Europe/Stockholm",
+    "Europe/Lisbon",
+    "Asia/Tokyo",
+    "Asia/Shanghai",
+    "Asia/Kolkata",
+    "Asia/Singapore",
+    "Australia/Sydney",
+    "Australia/Melbourne",
+    "Pacific/Auckland",
 ]
 
 

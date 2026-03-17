@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from flow.util import load_yaml, save_yaml
+from services.base import AuthCreds
 
 if TYPE_CHECKING:
     from services.base import BaseService, Env, Patch, ServiceEntry
@@ -16,7 +17,7 @@ def _build_patch(
     patch_cls: type[Patch],
     active_services: dict[str, BaseService],
     env: Env,
-    auth: dict[str, str],
+    auth: AuthCreds,
 ) -> Patch:
     """Instantiate a patch, auto-injecting typed service dependencies."""
     target_instance = active_services[patch_cls.target_class.name]
@@ -36,6 +37,7 @@ def _build_patch(
         if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
             continue
         from services.base import BaseService as _BS
+
         annotation = hints.get(param_name, param.annotation)
         if isinstance(annotation, type) and issubclass(annotation, _BS):
             deps[param_name] = active_services[annotation.name]
@@ -52,11 +54,11 @@ class PatchService:
     def exists(self) -> bool:
         return self.patches_file.exists()
 
-    def save(self, auth: dict, patches: dict) -> None:
+    def save(self, auth: AuthCreds, patches: dict) -> None:
         """Write composarr-patches.yaml."""
-        save_yaml(self.patches_file, {"auth": auth, "patches": patches})
+        save_yaml(self.patches_file, {"auth": auth.as_dict(), "patches": patches})
 
-    def _load_config(self) -> dict:
+    def load_config(self) -> dict:
         return load_yaml(self.patches_file)
 
     def load(
@@ -66,8 +68,8 @@ class PatchService:
         active_services: dict[str, BaseService],
     ) -> list[Patch]:
         """Read YAML and return instantiated Patch objects ready to apply."""
-        config = self._load_config()
-        auth = config["auth"]
+        config = self.load_config()
+        auth = AuthCreds(**config["auth"])
         patch_map = config["patches"]
 
         instances = []

@@ -83,3 +83,27 @@ def print_summary(applied: int, skipped: int, errors: int) -> None:
     if errors:
         parts.append(f"[red]{errors} failed[/red]")
     console.print(f"\n  {', '.join(parts)}")
+
+
+def print_service_skipped(service_name: str, reason: str) -> None:
+    """Service skipped (unreachable or auth failed)."""
+    console.print(f"\n  [bold cyan]{service_name}[/bold cyan]")
+    console.print(f"    [yellow]Skipped: {reason}[/yellow]")
+
+
+def print_abort(message: str) -> None:
+    """Fatal error, wizard cannot continue."""
+    console.print(f"\n[red bold]ABORT:[/red bold] {message}")
+
+
+def print_service_urls(services: list[tuple[str, int]]) -> None:
+    """Print a list of service URLs after apply phase."""
+    from rich.table import Table
+
+    table = Table(show_header=False, show_edge=False, box=None, padding=(0, 2))
+    table.add_column(style="cyan")
+    table.add_column(style="dim")
+    for display_name, port in services:
+        table.add_row(display_name, f"http://localhost:{port}")
+    console.print("\n[bold]Services[/bold]\n")
+    console.print(table)
