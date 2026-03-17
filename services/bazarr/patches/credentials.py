@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-
 from ...base import Patch
 from ..service import BazarrService
 
@@ -23,14 +21,10 @@ class SetCredentials(Patch):
         return auth.get("type") == "form"
 
     def apply(self) -> None:
-        username = self.auth["username"]
-        password = self.auth["password"]
-        pw_hash = hashlib.md5(password.encode()).hexdigest()
-
         self.target.client.update_settings(
             {
                 "settings-auth-type": "form",
-                "settings-auth-username": username,
-                "settings-auth-password": pw_hash,
+                "settings-auth-username": self.auth.username,
+                "settings-auth-password": self.auth.password,
             }
         )

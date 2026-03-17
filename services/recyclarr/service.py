@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..base import BaseClient, BaseService
+from ..base import BaseService
 
 
 class RecyclarrService(BaseService):
