@@ -4,3 +4,9 @@ __pycache__/
 .ruff_cache/
 .venv/
 docs/plans/
+.planning/
+.env
+composarr-patches.yaml
+docker-compose.yml
+config/
+data/
