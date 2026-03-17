@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ...base import Patch
+from ... import ui
 from ..service import ProwlarrService
 from .app_profile import SetAppProfile
 
@@ -84,4 +85,4 @@ class SetIndexers(Patch):
                     },
                 )
             except Exception as e:
-                print(f"[warning] Failed to add indexer: {e}")
+                ui.print_patch_error(f"Add indexer {definition}", str(e).split("\n")[0])

@@ -52,4 +52,4 @@ class SetDownloadClient(Patch):
                 ],
                 "tags": [],
             },
-        ).raise_for_status()
+        )

@@ -24,6 +24,4 @@ class SetRootFolders(Patch):
         return any(f["path"] == self.target.root_folder for f in folders)
 
     def apply(self) -> None:
-        self.target.client.create_item(
-            "rootfolder", {"path": self.target.root_folder}
-        ).raise_for_status()
+        self.target.client.create_item("rootfolder", {"path": self.target.root_folder})
