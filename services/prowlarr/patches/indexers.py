@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import ui
+
 from ...base import Patch
-from ... import ui
 from ..service import ProwlarrService
 from .app_profile import SetAppProfile
 
