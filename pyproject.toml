@@ -19,6 +19,7 @@ dev = [
     "ruff",
     "pytest>=8.0",
     "pdbp>=1.8.2",
+    "respx>=0.22.0",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -28,6 +29,9 @@ only-include = ["services", "flow", "composarr.py", "prompts.py", "ui.py", "main
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff.lint]
+unfixable = ["F401"]
 
 [build-system]
 requires = ["hatchling"]
