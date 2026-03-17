@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -18,7 +17,6 @@ class _SyncAppSpec:
     service_name: str
     impl: str
     contract: str
-    url: str
     sync_categories: list[int]
     extra_fields: list[dict[str, Any]] = field(default_factory=list)
 
@@ -29,7 +27,6 @@ _SYNC_APPS = [
         service_name="sonarr",
         impl="Sonarr",
         contract="SonarrSettings",
-        url="http://sonarr:8989",
         sync_categories=[5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090],
         extra_fields=[
             {"name": "animeSyncCategories", "value": [5070]},
@@ -41,7 +38,6 @@ _SYNC_APPS = [
         service_name="radarr",
         impl="Radarr",
         contract="RadarrSettings",
-        url="http://radarr:7878",
         sync_categories=[
             2000,
             2010,
@@ -73,18 +69,8 @@ class SyncApps(Patch):
         self.sonarr = sonarr
         self.radarr = radarr
 
-    def _read_api_key(self, service_name: str) -> str | None:
-        config_path = self.env.config_dir / service_name / "config.xml"
-        if not config_path.exists():
-            return None
-        try:
-            tree = ET.parse(config_path)
-            key_el = tree.find("ApiKey")
-            if key_el is None or not key_el.text:
-                return None
-            return key_el.text
-        except ET.ParseError:
-            return None
+    def _get_service(self, service_name: str):
+        return {"sonarr": self.sonarr, "radarr": self.radarr}[service_name]
 
     def _get_existing_impls(self) -> list[str]:
         apps = self.target.client.list_items("applications")
@@ -101,13 +87,17 @@ class SyncApps(Patch):
             if app.impl in existing:
                 continue
 
-            api_key = self._read_api_key(app.service_name)
+            svc = self._get_service(app.service_name)
+            base_url = f"http://{svc.name}:{svc.port}"
+            prowlarr_url = f"http://{self.target.name}:{self.target.port}"
+
+            api_key = svc.client.api_key
             if api_key is None:
                 continue
 
             fields = [
-                {"name": "prowlarrUrl", "value": "http://prowlarr:9696"},
-                {"name": "baseUrl", "value": app.url},
+                {"name": "prowlarrUrl", "value": prowlarr_url},
+                {"name": "baseUrl", "value": base_url},
                 {"name": "apiKey", "value": api_key},
                 {"name": "syncCategories", "value": app.sync_categories},
             ] + app.extra_fields
