@@ -5,11 +5,22 @@ from __future__ import annotations
 from itertools import groupby
 from pathlib import Path
 
+import httpx
+
 import ui
 from flow.compose import ComposeService
 from flow.patches import PatchService
 from flow.util import build_env, ensure_running, instantiate_services
 from services.base import AuthCreds, ComposarrPrompt, Env, ServiceEntry
+
+
+def _is_auth_failure(e: Exception) -> bool:
+    """Detect authentication failures across all service client types."""
+    if isinstance(e, httpx.HTTPStatusError) and e.response.status_code == 401:
+        return True
+    if isinstance(e, RuntimeError) and "login failed" in str(e).lower():
+        return True
+    return False
 
 
 class Composarr:
@@ -56,14 +67,15 @@ class Composarr:
     def run_apply(self):
         """Phase 3: Apply patches to running services."""
         env = build_env(self.output_dir)
-        ensure_running(self.output_dir)
 
-        # Determine which services are mentioned in patches
-        config = self.patcher._load_config()
+        if not ensure_running(self.output_dir):
+            ui.print_abort("Cannot apply patches: services failed to start")
+            return
+
+        config = self.patcher.load_config()
         auth = AuthCreds(**config["auth"])
         patch_map = config["patches"]
 
-        # Only include services that have patches to apply
         all_needed = {name for name, keys in patch_map.items() if keys}
         for entry in self.registry:
             for patch_cls in entry.patches:
@@ -76,6 +88,8 @@ class Composarr:
 
         ui.print_phase("Applying patches")
 
+        skip_services: set[str] = set()
+
         for svc in active_services.values():
             if not svc.port:
                 continue
@@ -83,17 +97,26 @@ class Composarr:
                 ready = svc.wait_until_ready(timeout=60)
             if not ready:
                 ui.print_not_ready(svc.display_name)
+                skip_services.add(svc.name)
 
-        # Load and apply patches, grouped by service
         patches = self.patcher.load(env, self.registry, active_services)
         applied = skipped = errors = 0
 
-        # Build display name lookup
         display_names = {e.service.name: e.service.display_name for e in self.registry}
 
         for svc_name, group in groupby(patches, key=lambda p: p.target_class.name):
+            if svc_name in skip_services:
+                ui.print_service_skipped(
+                    display_names.get(svc_name, svc_name), "not reachable"
+                )
+                continue
+
             ui.print_service_header(display_names.get(svc_name, svc_name))
             for patch in group:
+                if svc_name in skip_services:
+                    skipped += 1
+                    continue
+
                 try:
                     already = patch.is_applied()
                     if not already:
@@ -107,12 +130,18 @@ class Composarr:
                         skipped += 1
                 except Exception as e:
                     e_first_line = str(e).split("\n")[0]
-                    ui.print_patch_error(patch.description, e_first_line)
+                    svc_display = display_names.get(svc_name, svc_name)
+                    ui.print_patch_error(
+                        f"{svc_display} > {patch.description}", e_first_line
+                    )
                     errors += 1
+
+                    if _is_auth_failure(e):
+                        ui.print_service_skipped(svc_display, "authentication failed")
+                        skip_services.add(svc_name)
 
         ui.print_summary(applied, skipped, errors)
 
-        # Show service URLs for quick access
         service_urls = [
             (svc.display_name, svc.port) for svc in active_services.values() if svc.port
         ]
