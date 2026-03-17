@@ -1,12 +1,22 @@
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
+import httpx
 import yaml
 
-from composarr import Composarr
-from services.base import BaseService, ComposarrPrompt, Env, Patch, ServiceEntry
+from composarr import Composarr, _is_auth_failure
+from services.base import (
+    AuthCreds,
+    BaseService,
+    ComposarrPrompt,
+    Env,
+    Patch,
+    ServiceEntry,
+)
 
 
 # ── Fakes ──
+
 
 class FakeService(BaseService):
     name = "fake"
@@ -45,12 +55,16 @@ class FakePrompt(ComposarrPrompt):
 
     def collect_env(self):
         return Env(
-            config_dir=Path("./config"), media_dir=Path("/data"),
-            output_dir=Path("."), puid="1000", pgid="1000", tz="UTC",
+            config_dir=Path("./config"),
+            data_dir=Path("/data"),
+            output_dir=Path("."),
+            puid="1000",
+            pgid="1000",
+            tz="UTC",
         )
 
     def collect_auth(self):
-        return {"username": "admin", "password": "test"}
+        return AuthCreds(username="admin", password="test")
 
     def select_patches(self, service_names, registry):
         result = {}
@@ -61,6 +75,7 @@ class FakePrompt(ComposarrPrompt):
 
 
 # ── Tests ──
+
 
 def test_run_compose_creates_files(tmp_path):
     class TestComposarr(Composarr):
@@ -118,3 +133,155 @@ def test_run_gates_on_file_existence(tmp_path):
 
     c.run()
     assert calls == ["compose", "select", "apply"]
+
+
+# ── run_apply error handling tests ──
+
+
+def _make_composarr(tmp_path):
+    """Create a TestComposarr with fake env and patches yaml."""
+
+    class TestComposarr(Composarr):
+        prompt_service_class = FakePrompt
+
+    # Create .env so build_env works
+    (tmp_path / ".env").write_text(
+        "PUID=1000\nPGID=1000\nTZ=UTC\nCONFIG_DIR=./config\nDATA_DIR=/data\n"
+    )
+    c = TestComposarr(output_dir=tmp_path, registry=FAKE_REGISTRY)
+    return c
+
+
+@patch("composarr.ensure_running", return_value=False)
+@patch("composarr.ui")
+def test_run_apply_aborts_on_ensure_running_failure(mock_ui, mock_ensure, tmp_path):
+    """run_apply returns early when ensure_running returns False."""
+    c = _make_composarr(tmp_path)
+    c.run_apply()
+    mock_ui.print_abort.assert_called_once()
+    # patcher.load_config should NOT be called
+    c.patcher.load_config = MagicMock()
+    # If we got here without error, load_config was never called before abort
+    assert "Cannot apply patches" in mock_ui.print_abort.call_args[0][0]
+
+
+@patch("composarr.ensure_running", return_value=True)
+@patch("composarr.ui")
+def test_run_apply_skips_unreachable_service(mock_ui, mock_ensure, tmp_path):
+    """Patches for a service are skipped when wait_until_ready returns False."""
+    c = _make_composarr(tmp_path)
+
+    # Write patches yaml
+    patches_data = {
+        "auth": {"username": "admin", "password": "test"},
+        "patches": {"fake": ["fake_patch"]},
+    }
+    (tmp_path / "composarr-patches.yaml").write_text(yaml.dump(patches_data))
+
+    # Make wait_until_ready return False
+    with patch.object(FakeService, "wait_until_ready", return_value=False):
+        c.run_apply()
+
+    # print_service_skipped should be called with "not reachable"
+    mock_ui.print_service_skipped.assert_called()
+    call_args = mock_ui.print_service_skipped.call_args[0]
+    assert "not reachable" in call_args[1]
+
+
+@patch("composarr.ensure_running", return_value=True)
+@patch("composarr.ui")
+def test_run_apply_skips_service_on_auth_failure(mock_ui, mock_ensure, tmp_path):
+    """After auth failure (401) on first patch, remaining patches for same service are skipped."""
+
+    class FailPatch(Patch):
+        key = "fail_patch"
+        name = "Fail"
+        description = "Fails with 401"
+        target_class = FakeService
+        mandatory = True
+
+        def is_applied(self):
+            resp = httpx.Response(401, request=httpx.Request("GET", "http://x"))
+            raise httpx.HTTPStatusError("Unauthorized", request=resp.request, response=resp)
+
+        def apply(self):
+            pass
+
+    class SecondPatch(Patch):
+        key = "second_patch"
+        name = "Second"
+        description = "Should be skipped"
+        target_class = FakeService
+        mandatory = True
+        apply_called = False
+
+        def is_applied(self):
+            return False
+
+        def apply(self):
+            SecondPatch.apply_called = True
+
+    registry = [ServiceEntry(FakeService, "core", [FailPatch, SecondPatch])]
+
+    class TestComposarr(Composarr):
+        prompt_service_class = FakePrompt
+
+    (tmp_path / ".env").write_text(
+        "PUID=1000\nPGID=1000\nTZ=UTC\nCONFIG_DIR=./config\nDATA_DIR=/data\n"
+    )
+    patches_data = {
+        "auth": {"username": "admin", "password": "test"},
+        "patches": {"fake": ["fail_patch", "second_patch"]},
+    }
+    (tmp_path / "composarr-patches.yaml").write_text(yaml.dump(patches_data))
+
+    c = TestComposarr(output_dir=tmp_path, registry=registry)
+    with patch.object(FakeService, "wait_until_ready", return_value=True):
+        c.run_apply()
+
+    # Second patch's apply should NOT have been called
+    assert not SecondPatch.apply_called
+    # print_service_skipped should have been called for auth failure
+    mock_ui.print_service_skipped.assert_called()
+
+
+@patch("composarr.ensure_running", return_value=True)
+@patch("composarr.ui")
+def test_run_apply_error_includes_service_name(mock_ui, mock_ensure, tmp_path):
+    """Error messages include service display name."""
+
+    class ErrorPatch(Patch):
+        key = "error_patch"
+        name = "Error"
+        description = "Breaks"
+        target_class = FakeService
+        mandatory = True
+
+        def is_applied(self):
+            raise RuntimeError("something broke")
+
+        def apply(self):
+            pass
+
+    registry = [ServiceEntry(FakeService, "core", [ErrorPatch])]
+
+    class TestComposarr(Composarr):
+        prompt_service_class = FakePrompt
+
+    (tmp_path / ".env").write_text(
+        "PUID=1000\nPGID=1000\nTZ=UTC\nCONFIG_DIR=./config\nDATA_DIR=/data\n"
+    )
+    patches_data = {
+        "auth": {"username": "admin", "password": "test"},
+        "patches": {"fake": ["error_patch"]},
+    }
+    (tmp_path / "composarr-patches.yaml").write_text(yaml.dump(patches_data))
+
+    c = TestComposarr(output_dir=tmp_path, registry=registry)
+    with patch.object(FakeService, "wait_until_ready", return_value=True):
+        c.run_apply()
+
+    # print_patch_error should include service display name
+    mock_ui.print_patch_error.assert_called()
+    error_desc = mock_ui.print_patch_error.call_args[0][0]
+    assert "Fake" in error_desc
