@@ -24,9 +24,6 @@ class SetDownloadClient(Patch):
         return any(c.get("implementation") == "QBittorrent" for c in existing)
 
     def apply(self) -> None:
-        if self.is_applied():
-            return
-
         self.target.client.create_item(
             "downloadclient",
             {
@@ -43,8 +40,8 @@ class SetDownloadClient(Patch):
                     {"name": "port", "value": self.qbittorrent.port},
                     {"name": "useSsl", "value": False},
                     {"name": "urlBase", "value": ""},
-                    {"name": "username", "value": self.auth["username"]},
-                    {"name": "password", "value": self.auth["password"]},
+                    {"name": "username", "value": self.auth.username},
+                    {"name": "password", "value": self.auth.password},
                     # Category must match qBittorrent category name
                     # https://trash-guides.info/Downloaders/qBittorrent/How-to-add-categories/
                     {"name": "tvCategory", "value": "tv"},

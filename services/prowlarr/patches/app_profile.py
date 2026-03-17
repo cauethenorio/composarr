@@ -23,8 +23,6 @@ class SetAppProfile(Patch):
         return any(p["name"] == self.PROFILE_NAME for p in profiles)
 
     def apply(self) -> None:
-        if self.is_applied():
-            return
         self.target.client.create_item(
             "appprofile",
             {

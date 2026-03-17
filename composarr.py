@@ -9,7 +9,7 @@ import ui
 from flow.compose import ComposeService
 from flow.patches import PatchService
 from flow.util import build_env, ensure_running, instantiate_services
-from services.base import ComposarrPrompt, Env, ServiceEntry
+from services.base import AuthCreds, ComposarrPrompt, Env, ServiceEntry
 
 
 class Composarr:
@@ -37,13 +37,14 @@ class Composarr:
         # Override output_dir in env to match our output_dir
         env = Env(
             config_dir=env.config_dir,
-            media_dir=env.media_dir,
+            data_dir=env.data_dir,
             output_dir=self.output_dir,
             puid=env.puid,
             pgid=env.pgid,
             tz=env.tz,
         )
         self.composer.generate(services, env)
+        self.composer.ensure_dirs(services, env)
 
     def run_select(self):
         """Phase 2: Collect auth and patch selections."""
@@ -59,6 +60,7 @@ class Composarr:
 
         # Determine which services are mentioned in patches
         config = self.patcher._load_config()
+        auth = AuthCreds(**config["auth"])
         patch_map = config["patches"]
 
         # Only include services that have patches to apply
@@ -68,7 +70,9 @@ class Composarr:
                 if patch_cls.target_class.name in patch_map:
                     all_needed.update(dep.name for dep in patch_cls.dependencies())
 
-        active_services = instantiate_services(env, self.registry, all_needed)
+        active_services = instantiate_services(
+            env, self.registry, all_needed, auth=auth
+        )
 
         ui.print_phase("Applying patches")
 
@@ -91,7 +95,6 @@ class Composarr:
             ui.print_service_header(display_names.get(svc_name, svc_name))
             for patch in group:
                 try:
-                    # with ui.patch_spinner(patch.description):
                     already = patch.is_applied()
                     if not already:
                         patch.apply()
@@ -108,6 +111,13 @@ class Composarr:
                     errors += 1
 
         ui.print_summary(applied, skipped, errors)
+
+        # Show service URLs for quick access
+        service_urls = [
+            (svc.display_name, svc.port) for svc in active_services.values() if svc.port
+        ]
+        if service_urls:
+            ui.print_service_urls(service_urls)
 
     def run(self):
         """Main flow: compose → select → apply."""

@@ -24,11 +24,6 @@ class SetRootFolders(Patch):
         return any(f["path"] == self.target.root_folder for f in folders)
 
     def apply(self) -> None:
-        if self.is_applied():
-            return
-
-        (self.env.media_dir / "media/tv").mkdir(parents=True, exist_ok=True)
-
         self.target.client.create_item(
             "rootfolder", {"path": self.target.root_folder}
         ).raise_for_status()

@@ -5,10 +5,22 @@ from __future__ import annotations
 import time
 import xml.etree.ElementTree as ET
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, asdict
+from functools import cached_property
 from pathlib import Path
 
 import httpx
+
+
+@dataclass
+class AuthCreds:
+    """Shared authentication credentials."""
+
+    username: str = ""
+    password: str = ""
+
+    def as_dict(self) -> dict:
+        return asdict(self)
 
 
 @dataclass
@@ -16,7 +28,7 @@ class Env:
     """Environment/infrastructure settings resolved from .env."""
 
     config_dir: Path
-    media_dir: Path
+    data_dir: Path
     output_dir: Path
     puid: str
     pgid: str
@@ -35,7 +47,7 @@ class Patch(ABC):
     target_class: type[BaseService]  # SonarrService, not "sonarr"
     mandatory: bool = False  # Always applied, shown but not togglable
 
-    def __init__(self, target: BaseService, env: Env, auth: dict[str, str]):
+    def __init__(self, target: BaseService, env: Env, auth: AuthCreds):
         self.target = target
         self.env = env
         self.auth = auth
@@ -85,7 +97,7 @@ class ComposarrPrompt(ABC):
     def collect_env(self) -> Env: ...
 
     @abstractmethod
-    def collect_auth(self) -> dict[str, str]: ...
+    def collect_auth(self) -> AuthCreds: ...
 
     @abstractmethod
     def select_patches(
@@ -93,11 +105,12 @@ class ComposarrPrompt(ABC):
     ) -> dict[str, list[str]]: ...
 
 
-class BaseClient(httpx.Client):
-    def __init__(self, port: int, **kwargs):
-        kwargs.setdefault("base_url", f"http://localhost:{port}")
-        super().__init__(**kwargs)
+class BaseClient:
+    """Base for all service clients. Uses composition over httpx.Client inheritance."""
+
+    def __init__(self, port: int, auth: AuthCreds):
         self.port = port
+        self.auth = auth
 
 
 class BaseService(ABC):
@@ -115,9 +128,13 @@ class BaseService(ABC):
     # https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
     media_volumes: list[str] = []
 
-    def __init__(self, env: Env):
+    # Host directories to create under data_dir (relative paths).
+    host_dirs: list[str] = []
+
+    def __init__(self, env: Env, auth: AuthCreds | None = None):
         self.env = env
-        self.client: BaseClient = self.create_client()
+        self.auth = auth or AuthCreds()
+        self.client: BaseClient | None = self.create_client()
 
     @abstractmethod
     def create_client(self) -> BaseClient | None: ...
@@ -159,14 +176,13 @@ class BaseService(ABC):
 class ArrClient(BaseClient):
     """Shared client for *arr services (Sonarr, Radarr, Prowlarr)."""
 
-    def __init__(self, port: int, config_path: Path | None, api_version: str):
+    def __init__(self, port: int, auth: AuthCreds, config_path: Path, api_version: str):
+        super().__init__(port, auth)
         self.config_path = config_path
-        api_key = self.read_api_key()
-        headers = {"X-Api-Key": api_key} if api_key else {}
-        super().__init__(port=port, headers=headers)
         self.api_version = api_version
 
-    def read_api_key(self) -> str | None:
+    @cached_property
+    def api_key(self) -> str | None:
         if self.config_path.exists():
             try:
                 tree = ET.parse(self.config_path)
@@ -177,28 +193,35 @@ class ArrClient(BaseClient):
                 pass
         return None
 
+    @cached_property
+    def http(self) -> httpx.Client:
+        return httpx.Client(
+            base_url=f"http://localhost:{self.port}",
+            headers={"X-Api-Key": self.api_key} if self.api_key else {},
+        )
+
     def _api(self, path: str) -> str:
         return f"/api/{self.api_version}/{path}"
 
     def get_config(self, section: str) -> dict:
-        resp = self.get(self._api(f"config/{section}"))
+        resp = self.http.get(self._api(f"config/{section}"))
         resp.raise_for_status()
         return resp.json()
 
     def update_config(self, section: str, updates: dict) -> None:
         config = self.get_config(section)
         config.update(updates)
-        self.put(
+        self.http.put(
             self._api(f"config/{section}/{config['id']}"), json=config
         ).raise_for_status()
 
     def list_items(self, endpoint: str) -> list:
-        resp = self.get(self._api(endpoint))
+        resp = self.http.get(self._api(endpoint))
         resp.raise_for_status()
         return resp.json()
 
     def create_item(self, endpoint: str, payload: dict) -> httpx.Response:
-        resp = self.post(self._api(endpoint), json=payload)
+        resp = self.http.post(self._api(endpoint), json=payload)
         resp.raise_for_status()
         return resp
 
@@ -212,6 +235,7 @@ class BaseArrService(BaseService):
     def create_client(self) -> ArrClient:
         return ArrClient(
             self.port,
+            self.auth,
             config_path=(self.env.config_dir / self.name / "config.xml"),
             api_version=self.api_version,
         )
