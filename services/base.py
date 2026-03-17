@@ -120,7 +120,7 @@ class BaseService(ABC):
     display_name: str
     description: str
     image: str
-    port: int
+    port: int | None
     url: str = ""
     depends_on: list[str] = []
 

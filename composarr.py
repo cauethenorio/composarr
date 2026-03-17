@@ -77,7 +77,7 @@ class Composarr:
         ui.print_phase("Applying patches")
 
         for svc in active_services.values():
-            if svc.port == 0:
+            if not svc.port:
                 continue
             with ui.service_spinner(svc.display_name):
                 ready = svc.wait_until_ready(timeout=60)

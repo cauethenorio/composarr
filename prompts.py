@@ -8,7 +8,7 @@ import beaupy
 
 import ui
 from flow.util import TIMEZONES, detect_ids, detect_timezone
-from services.base import BaseService, ComposarrPrompt, Env, ServiceEntry
+from services.base import AuthCreds, BaseService, ComposarrPrompt, Env, ServiceEntry
 
 
 def _abort_guard(func):
@@ -59,26 +59,48 @@ class BeaupyPrompt(ComposarrPrompt):
             raise SystemExit("Aborted.")
 
         selected = [optional_entries[i].service for i in selected_indices]
-        return list(set(required + selected))
+        return list(dict.fromkeys(required + selected))
 
     @_abort_guard
     def collect_env(self) -> Env:
         puid, pgid = detect_ids()
         tz = detect_timezone()
 
-        media_dir = beaupy.prompt(
-            "Media directory (host path to your media library):",
-            initial_value="/mnt/data",
-        )
-        if media_dir is None:
-            raise SystemExit("Aborted.")
+        while True:
+            data_dir = beaupy.prompt(
+                "Data directory (host path to your data dir, that will host your media and downloads):",
+                initial_value="./data",
+            )
+            if data_dir is None:
+                raise SystemExit("Aborted.")
 
-        config_dir = beaupy.prompt(
-            "Config directory (host path for service configs):",
-            initial_value="./config",
-        )
-        if config_dir is None:
-            raise SystemExit("Aborted.")
+            config_dir = beaupy.prompt(
+                "Config directory (host path for service configs):",
+                initial_value="./config",
+            )
+            if config_dir is None:
+                raise SystemExit("Aborted.")
+
+            resolved_data = Path(data_dir).resolve()
+            resolved_config = Path(config_dir).resolve()
+
+            data_status = "exists" if resolved_data.exists() else "will be created"
+            config_status = "exists" if resolved_config.exists() else "will be created"
+
+            ui.console.print()
+            ui.console.print(
+                f"  Data:   [bold]{resolved_data}[/bold] [dim]({data_status})[/dim]"
+            )
+            ui.console.print(
+                f"  Config: [bold]{resolved_config}[/bold] [dim]({config_status})[/dim]"
+            )
+            ui.console.print()
+
+            ok = beaupy.confirm("Use these directories?", default_is_yes=True)
+            if ok is None:
+                raise SystemExit("Aborted.")
+            if ok:
+                break
 
         puid = beaupy.prompt("PUID (user ID for file permissions):", initial_value=puid)
         if puid is None:
@@ -100,7 +122,7 @@ class BeaupyPrompt(ComposarrPrompt):
 
         return Env(
             config_dir=Path(config_dir),
-            media_dir=Path(media_dir),
+            data_dir=Path(data_dir),
             output_dir=Path("."),
             puid=puid,
             pgid=pgid,
@@ -108,7 +130,7 @@ class BeaupyPrompt(ComposarrPrompt):
         )
 
     @_abort_guard
-    def collect_auth(self) -> dict[str, str]:
+    def collect_auth(self) -> AuthCreds:
         username = beaupy.prompt(
             "Admin username (shared across all services):", initial_value="admin"
         )
@@ -121,7 +143,7 @@ class BeaupyPrompt(ComposarrPrompt):
         if password is None:
             raise SystemExit("Aborted.")
 
-        return {"username": username, "password": password}
+        return AuthCreds(username=username, password=password)
 
     @_abort_guard
     def select_patches(
@@ -185,6 +207,8 @@ class BeaupyPrompt(ComposarrPrompt):
                 raise SystemExit("Aborted.")
 
             selected_keys = [optional_patches[i].key for i in selected_indices]
-            selections[entry.service.name] = list(set(mandatory_keys + selected_keys))
+            selections[entry.service.name] = list(
+                dict.fromkeys(mandatory_keys + selected_keys)
+            )
 
         return selections

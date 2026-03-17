@@ -23,7 +23,7 @@ POPULAR_INDEXERS = [
     {"name": "nyaasi", "display_name": "Nyaa.si", "description": "Anime torrents"},
 ]
 
-DEFAULT_INDEXERS = ["eztv", "yts"]
+DEFAULT_INDEXERS = ["eztv", "yts", "limetorrents", "thepiratebay", "nyaasi"]
 
 
 class SetIndexers(Patch):
@@ -66,19 +66,22 @@ class SetIndexers(Patch):
                 if idx["name"] == definition:
                     display = idx["display_name"]
                     break
-            self.target.client.create_item(
-                "indexer",
-                {
-                    "name": display,
-                    "enable": True,
-                    "priority": 25,
-                    "appProfileId": profile_id,
-                    "implementation": "Cardigann",
-                    "configContract": "CardigannSettings",
-                    "protocol": "torrent",
-                    "fields": [
-                        {"name": "definitionFile", "value": definition},
-                    ],
-                    "tags": [],
-                },
-            )
+            try:
+                self.target.client.create_item(
+                    "indexer",
+                    {
+                        "name": display,
+                        "enable": True,
+                        "priority": 25,
+                        "appProfileId": profile_id,
+                        "implementation": "Cardigann",
+                        "configContract": "CardigannSettings",
+                        "protocol": "torrent",
+                        "fields": [
+                            {"name": "definitionFile", "value": definition},
+                        ],
+                        "tags": [],
+                    },
+                )
+            except Exception as e:
+                print(f"[warning] Failed to add indexer: {e}")
