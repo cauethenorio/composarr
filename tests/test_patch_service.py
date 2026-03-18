@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from flow.patches import PatchService
-from services.base import BaseService, Env, Patch, ServiceEntry
+from services.base import AuthCreds, BaseService, Env, Patch, ServiceEntry
 
 
 class FakeService(BaseService):
@@ -88,23 +88,28 @@ FAKE_REGISTRY_WITH_DEP = [
 def _make_env(tmp_path):
     return Env(
         config_dir=tmp_path / "config",
-        media_dir=Path("/data"),
+        data_dir=Path("/data"),
         output_dir=tmp_path,
-        puid="1000", pgid="1000", tz="UTC",
+        puid="1000",
+        pgid="1000",
+        tz="UTC",
     )
 
 
 def test_save_and_exists(tmp_path):
     ps = PatchService(tmp_path / "composarr-patches.yaml")
     assert not ps.exists()
-    ps.save({"username": "admin", "password": "pass"}, {"fake": ["fake_mandatory", "fake_patch"]})
+    ps.save(
+        AuthCreds(username="admin", password="pass"),
+        {"fake": ["fake_mandatory", "fake_patch"]},
+    )
     assert ps.exists()
 
 
 def test_load_returns_patch_instances(tmp_path):
     ps = PatchService(tmp_path / "composarr-patches.yaml")
     ps.save(
-        {"username": "admin", "password": "pass"},
+        AuthCreds(username="admin", password="pass"),
         {"fake": ["fake_mandatory", "fake_patch"]},
     )
     env = _make_env(tmp_path)
@@ -119,7 +124,7 @@ def test_load_returns_patch_instances(tmp_path):
 def test_load_injects_target(tmp_path):
     ps = PatchService(tmp_path / "composarr-patches.yaml")
     ps.save(
-        {"username": "admin", "password": "pass"},
+        AuthCreds(username="admin", password="pass"),
         {"fake": ["fake_patch"]},
     )
     env = _make_env(tmp_path)
@@ -133,7 +138,7 @@ def test_load_injects_target(tmp_path):
 def test_load_injects_dependencies(tmp_path):
     ps = PatchService(tmp_path / "composarr-patches.yaml")
     ps.save(
-        {"username": "admin", "password": "pass"},
+        AuthCreds(username="admin", password="pass"),
         {"fake": ["fake_dep_patch"]},
     )
     env = _make_env(tmp_path)
@@ -147,7 +152,7 @@ def test_load_injects_dependencies(tmp_path):
 
 def test_load_skips_unknown_keys(tmp_path):
     ps = PatchService(tmp_path / "composarr-patches.yaml")
-    ps.save({"username": "admin", "password": "pass"}, {"fake": ["nonexistent"]})
+    ps.save(AuthCreds(username="admin", password="pass"), {"fake": ["nonexistent"]})
     env = _make_env(tmp_path)
     active = {"fake": FakeService(env)}
     patches = ps.load(env, FAKE_REGISTRY, active)

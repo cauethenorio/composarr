@@ -14,7 +14,7 @@ class FakeService(BaseService):
     port = 9999
     url = "https://fake.example"
     # TRaSH: full /data access for hardlinks (like Sonarr/Radarr)
-    media_volumes = ["${MEDIA_DIR}:/data"]
+    media_volumes = ["${DATA_DIR}:/data"]
 
     def create_client(self):
         raise NotImplementedError
@@ -41,7 +41,7 @@ class FakeRestricted(BaseService):
     port = 7777
     url = "https://fakerestricted.example"
     # TRaSH: restricted mount (like Jellyfin/Bazarr)
-    media_volumes = ["${MEDIA_DIR}/media:/data/media"]
+    media_volumes = ["${DATA_DIR}/media:/data/media"]
 
     def create_client(self):
         raise NotImplementedError
@@ -50,9 +50,11 @@ class FakeRestricted(BaseService):
 def _make_env(tmp_path):
     return Env(
         config_dir=tmp_path / "config",
-        media_dir=Path("/mnt/data"),
+        data_dir=Path("/mnt/data"),
         output_dir=tmp_path,
-        puid="1000", pgid="1000", tz="UTC",
+        puid="1000",
+        pgid="1000",
+        tz="UTC",
     )
 
 
@@ -67,7 +69,7 @@ def test_generate_creates_files(tmp_path):
     # Check .env content
     env_text = (tmp_path / ".env").read_text()
     assert "PUID=1000" in env_text
-    assert "MEDIA_DIR=/mnt/data" in env_text
+    assert "DATA_DIR=/mnt/data" in env_text
 
     # Check compose content
     data = yaml.safe_load(cs.compose_file.read_text())
@@ -77,20 +79,20 @@ def test_generate_creates_files(tmp_path):
 
 def test_compose_block_media_volumes():
     block = FakeService.compose_block()
-    assert "${MEDIA_DIR}:/data" in block
+    assert "${DATA_DIR}:/data" in block
     assert "${CONFIG_DIR}/fake:/config" in block
 
 
 def test_compose_block_no_media_volumes():
     block = FakeNoMedia.compose_block()
-    assert "MEDIA_DIR" not in block
+    assert "DATA_DIR" not in block
     assert "${CONFIG_DIR}/fakeno:/config" in block
 
 
 def test_compose_block_restricted_media_volumes():
     block = FakeRestricted.compose_block()
-    assert "${MEDIA_DIR}/media:/data/media" in block
-    assert "${MEDIA_DIR}:/data\n" not in block
+    assert "${DATA_DIR}/media:/data/media" in block
+    assert "${DATA_DIR}:/data\n" not in block
 
 
 def test_parse_services(tmp_path):

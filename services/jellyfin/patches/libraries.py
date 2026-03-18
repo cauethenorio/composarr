@@ -34,19 +34,18 @@ class BaseLibrary(Patch):
     }
 
     def is_applied(self) -> bool:
-        libraries = self.target.client.get_libraries()
-        return any(f["Name"] == self.library_name for f in libraries)
+        with self.target.client.authenticated():
+            libraries = self.target.client.get_libraries()
+            return any(f["Name"] == self.library_name for f in libraries)
 
     def apply(self) -> None:
-        if self.is_applied():
-            return
-
-        self.target.client.create_library(
-            self.library_name,
-            self.collection_type,
-            [self.library_path],
-            self.library_options,
-        )
+        with self.target.client.authenticated():
+            self.target.client.create_library(
+                self.library_name,
+                self.collection_type,
+                self.library_path,
+                self.library_options,
+            )
 
 
 class SetMoviesLibrary(BaseLibrary):

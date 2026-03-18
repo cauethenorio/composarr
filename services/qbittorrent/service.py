@@ -16,9 +16,10 @@ class QBittorrentService(BaseService):
     depends_on = []
     # Restricted to /data/torrents — download client doesn't need media library access
     # https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
-    media_volumes = ["${MEDIA_DIR}/torrents:/data/torrents"]
+    media_volumes = ["${DATA_DIR}/torrents:/data/torrents"]
+    host_dirs = ["torrents", "torrents/tv", "torrents/movies"]
 
     client: QBittorrentClient
 
     def create_client(self) -> QBittorrentClient:
-        return QBittorrentClient(port=self.port)
+        return QBittorrentClient(port=self.port, auth=self.auth)

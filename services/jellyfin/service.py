@@ -18,10 +18,11 @@ class JellyfinService(BaseService):
     depends_on = []
     # Restricted to /data/media — media server only needs library access
     # https://trash-guides.info/File-and-Folder-Structure/How-to-set-up/Docker/
-    media_volumes = ["${MEDIA_DIR}/media:/data/media"]
+    media_volumes = ["${DATA_DIR}/media:/data/media"]
+    host_dirs = ["media"]
 
     # help patches to properly
     client: JellyfinClient
 
     def create_client(self) -> JellyfinClient:
-        return JellyfinClient(port=self.port)
+        return JellyfinClient(port=self.port, auth=self.auth)

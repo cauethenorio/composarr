@@ -17,11 +17,11 @@ class SetCredentials(Patch):
 
     def is_applied(self) -> bool:
         token = self.target.client.login(
-            self.auth["username"],
-            self.auth["password"],
+            self.auth.username,
+            self.auth.password,
         )
         return token is not None
 
     def apply(self) -> None:
-        self.target.client.run_wizard(self.auth["username"], self.auth["password"])
-        self.target.client.login(self.auth["username"], self.auth["password"])
+        self.target.client.run_wizard(self.auth.username, self.auth.password)
+        self.target.client.login(self.auth.username, self.auth.password)

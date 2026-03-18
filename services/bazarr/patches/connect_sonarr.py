@@ -26,7 +26,7 @@ class ConnectSonarr(Patch):
         return general.get("use_sonarr") is True
 
     def apply(self) -> None:
-        api_key = self.sonarr.client.read_api_key()
+        api_key = self.sonarr.client.api_key
         self.target.client.update_settings(
             {
                 "settings-general-use_sonarr": True,

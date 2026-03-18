@@ -5,10 +5,10 @@ https://trash-guides.info/Downloaders/qBittorrent/Basic-Setup/
 
 from __future__ import annotations
 
-from ._prefs import QbtPrefsPatch
+from .preferences import PreferencesPatch
 
 
-class SetDownloadPrefs(QbtPrefsPatch):
+class SetDownloadPrefs(PreferencesPatch):
     key = "download_prefs"
     name = "Download Preferences"
     description = "Enable automatic torrent management"

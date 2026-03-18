@@ -20,8 +20,8 @@ class SetCredentials(Patch):
         return config.get("authenticationMethod") != "none"
 
     def apply(self) -> None:
-        username = self.auth["username"]
-        password = self.auth["password"]
+        username = self.auth.username
+        password = self.auth.password
         self.target.client.update_config(
             "host",
             {

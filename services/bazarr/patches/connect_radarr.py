@@ -26,7 +26,7 @@ class ConnectRadarr(Patch):
         return general.get("use_radarr") is True
 
     def apply(self) -> None:
-        api_key = self.radarr.client.read_api_key()
+        api_key = self.radarr.client.api_key
         self.target.client.update_settings(
             {
                 "settings-general-use_radarr": True,

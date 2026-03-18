@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from services.base import BaseService, Env, Patch
+from services.base import AuthCreds, BaseService, Env, Patch
 
 
 class StubService(BaseService):
@@ -60,14 +60,14 @@ class DepPatch(Patch):
 def test_env_fields():
     env = Env(
         config_dir=Path("/config"),
-        media_dir=Path("/data"),
+        data_dir=Path("/data"),
         output_dir=Path("/out"),
         puid="1000",
         pgid="1000",
         tz="UTC",
     )
     assert env.config_dir == Path("/config")
-    assert env.media_dir == Path("/data")
+    assert env.data_dir == Path("/data")
     assert env.output_dir == Path("/out")
     assert env.puid == "1000"
     assert env.tz == "UTC"
@@ -87,9 +87,13 @@ def test_patch_dependencies_from_init():
 
 def test_patch_target_from_init(tmp_path):
     env = Env(
-        config_dir=tmp_path, media_dir=tmp_path,
-        output_dir=tmp_path, puid="1000", pgid="1000", tz="UTC",
+        config_dir=tmp_path,
+        data_dir=tmp_path,
+        output_dir=tmp_path,
+        puid="1000",
+        pgid="1000",
+        tz="UTC",
     )
     svc = StubService(env)
-    patch = SimplePatch(target=svc, env=env, auth={})
+    patch = SimplePatch(target=svc, env=env, auth=AuthCreds())
     assert patch.target is svc

@@ -24,8 +24,8 @@ class SetJellyfinNotification(Patch):
         return any(n.get("implementation") == "MediaBrowser" for n in existing)
 
     def apply(self) -> None:
-        self.jellyfin.client.login(self.auth["username"], self.auth["password"])
-        api_key = self.jellyfin.client.create_api_key("Sonarr")
+        with self.jellyfin.client.authenticated():
+            api_key = self.jellyfin.client.create_api_key("Sonarr")
 
         self.target.client.create_item(
             "notification",

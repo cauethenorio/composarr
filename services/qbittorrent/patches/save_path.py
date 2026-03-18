@@ -5,13 +5,12 @@ https://trash-guides.info/Downloaders/qBittorrent/Paths/
 
 from __future__ import annotations
 
-from ._prefs import QbtPrefPatch
+from .preferences import PreferencesPatch
 
 
-class SetSavePath(QbtPrefPatch):
+class SetSavePath(PreferencesPatch):
     key = "save_path"
     name = "Download Path"
     description = "Set default save path for downloads"
 
-    _remote_key = "save_path"
-    _value = "/data/torrents"
+    _prefs = {"save_path": "/data/torrents"}

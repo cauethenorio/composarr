@@ -17,6 +17,7 @@ class SonarrService(BaseArrService):
     depends_on = ["qbittorrent"]
     # Full /data access needed for hardlinks between /data/torrents and /data/media
     # https://trash-guides.info/File-and-Folder-Structure/Hardlinks-and-Instant-Moves/
-    media_volumes = ["${MEDIA_DIR}:/data"]
+    media_volumes = ["${DATA_DIR}:/data"]
+    host_dirs = ["media/tv"]
 
     root_folder = "/data/media/tv"

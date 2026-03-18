@@ -5,10 +5,10 @@ https://trash-guides.info/Downloaders/qBittorrent/Basic-Setup/
 
 from __future__ import annotations
 
-from ._prefs import QbtPrefsPatch
+from .preferences import PreferencesPatch
 
 
-class SetConnectionPrefs(QbtPrefsPatch):
+class SetConnectionPrefs(PreferencesPatch):
     key = "connection_prefs"
     name = "Connection Preferences"
     description = "Disable UPnP, random port, and CSRF for *arr integration"

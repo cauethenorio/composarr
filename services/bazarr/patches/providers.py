@@ -7,8 +7,6 @@ import json
 from ...base import Patch
 from ..service import BazarrService
 
-_DEFAULT_PROVIDERS = ["gestdown", "podnapisi", "opensubtitlescom"]
-
 
 class SetProviders(Patch):
     key = "providers"
@@ -18,6 +16,7 @@ class SetProviders(Patch):
     mandatory = True
 
     target: BazarrService
+    default_providers = ["gestdown", "podnapisi", "opensubtitlescom", "yifysubtitles"]
 
     def is_applied(self) -> bool:
         settings = self.target.client.get_settings()
@@ -30,11 +29,14 @@ class SetProviders(Patch):
                 enabled = json.loads(enabled)
             except (json.JSONDecodeError, TypeError):
                 return False
-        return all(p in enabled for p in _DEFAULT_PROVIDERS)
+        return all(p in enabled for p in self.default_providers)
 
     def apply(self) -> None:
         self.target.client.update_settings(
             {
-                "settings-general-enabled_providers": json.dumps(_DEFAULT_PROVIDERS),
+                "settings-general-enabled_providers": [
+                    ",".join(self.default_providers),
+                    *self.default_providers,
+                ],
             }
         )
