@@ -7,7 +7,7 @@ Wizard for setting up a media server stack -- answer the prompts, get a fully co
 ## Quick Start
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/composarr.git
+git clone https://github.com/cauethenorio/composarr.git
 cd composarr
 uv run composarr
 ```
@@ -23,7 +23,7 @@ The wizard auto-detects which phase to run based on existing files.
 ## Installation
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/composarr.git
+git clone https://github.com/cauethenorio/composarr.git
 cd composarr
 uv sync
 ```
